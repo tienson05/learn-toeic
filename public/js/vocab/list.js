@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { mountLayout } from '../layout.js';
-import { debounce, el, isTyping, speakButton, toast } from '../ui.js';
+import { debounce, el, isTyping, pronounceButton, toast } from '../ui.js';
 import { PARTS, POS, POS_SHORT } from './constants.js';
 
 const $ = (id) => document.getElementById(id);
@@ -49,7 +49,7 @@ if (user) {
     const open = () => (location.href = `/word?id=${w.id}`);
     const term = el('a', { href: `/word?id=${w.id}`, class: 'term', text: w.term });
     return el('tr', { class: 'clickable', onclick: (e) => e.target.closest('a,button') || open() }, [
-      el('td', { class: 'col-audio' }, speakButton(w.term)),
+      el('td', { class: 'col-audio' }, pronounceButton(() => w)),
       el('td', {}, [
         term,
         w.partOfSpeech && el('span', { class: 'badge', text: POS_SHORT[w.partOfSpeech] }),

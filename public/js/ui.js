@@ -91,3 +91,47 @@ export async function copyText(text) {
 /** Đang gõ trong ô nhập? (để bỏ qua phím tắt) */
 export const isTyping = (target) =>
   target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+
+// ---------- Phát âm thật (file mp3 đã lưu) ----------
+let currentAudio;
+
+/**
+ * Phát âm một từ: ưu tiên bản ghi đã lưu (Cambridge / Wiktionary), không có thì giọng trình duyệt.
+ * accent: 'en-GB' | 'en-US' | 'auto' (auto: US, không có thì UK)
+ */
+export function pronounce(word, accent = 'auto') {
+  const path =
+    accent === 'en-GB' ? word.audioUkPath : accent === 'en-US' ? word.audioUsPath : word.audioUsPath || word.audioUkPath;
+  const fallback = () => speak(word.term, accent === 'auto' ? 'en-US' : accent);
+  if (!path) return fallback();
+  currentAudio?.pause();
+  currentAudio = new Audio(`/api/audio/${path}`);
+  currentAudio.play().catch(fallback);
+}
+
+const SOURCE_LABEL = { cambridge: 'Cambridge', wiktionary: 'Wiktionary' };
+
+/** Nút phát âm cho một từ. getWord() trả về { term, audioUkPath, audioUsPath, audioSource }. */
+export function pronounceButton(getWord, accent = 'auto', label = '🔊') {
+  const button = el('button', {
+    type: 'button',
+    class: 'icon-btn',
+    'aria-label': 'Phát âm',
+    text: label,
+    onclick: (e) => {
+      e.stopPropagation();
+      const word = getWord();
+      if (word?.term) pronounce(word, accent);
+    },
+  });
+  const refreshTitle = () => {
+    const w = getWord() ?? {};
+    const path = accent === 'en-GB' ? w.audioUkPath : accent === 'en-US' ? w.audioUsPath : w.audioUsPath || w.audioUkPath;
+    const voice = accent === 'en-GB' ? 'UK' : accent === 'en-US' ? 'US' : '';
+    button.title = path ? `Bản ghi ${voice} – ${SOURCE_LABEL[w.audioSource] ?? 'người thật'}`.replace('  ', ' ') : `Giọng trình duyệt ${voice}`.trim();
+    button.classList.toggle('has-audio', Boolean(path));
+  };
+  button.addEventListener('mouseenter', refreshTitle);
+  refreshTitle();
+  return button;
+}

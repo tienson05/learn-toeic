@@ -3,6 +3,7 @@ import { requireAuth } from '../../middlewares/require-auth.js';
 import { validateBody } from '../../middlewares/validate.js';
 import { HttpError } from '../../utils/http-error.js';
 import { parseId } from '../../utils/params.js';
+import { currentTerm, onTermChanged, scheduleAutoFetch } from '../pronunciation/pronunciation.service.js';
 import * as repo from './vocabulary.repository.js';
 import {
   createWordSchema,
@@ -44,7 +45,9 @@ vocabularyRouter.get('/words/topics', async (req, res) => {
 });
 
 vocabularyRouter.post('/words', validateBody(createWordSchema), async (req, res) => {
-  res.status(201).json({ word: await repo.createWord(uid(req), req.body) });
+  const word = await repo.createWord(uid(req), req.body);
+  scheduleAutoFetch(uid(req), word.id); // lấy phát âm chạy nền, không bắt người dùng chờ
+  res.status(201).json({ word });
 });
 
 vocabularyRouter.get('/words/:id', async (req, res) => {
@@ -52,7 +55,11 @@ vocabularyRouter.get('/words/:id', async (req, res) => {
 });
 
 vocabularyRouter.patch('/words/:id', validateBody(updateWordSchema), async (req, res) => {
-  res.json({ word: await repo.updateWord(uid(req), parseId(req.params.id), req.body) });
+  const id = parseId(req.params.id);
+  const before = req.body.term !== undefined ? await currentTerm(uid(req), id) : null;
+  const word = await repo.updateWord(uid(req), id, req.body);
+  if (before !== null && before.toLowerCase() !== word.term.toLowerCase()) await onTermChanged(uid(req), id);
+  res.json({ word: before !== null && before.toLowerCase() !== word.term.toLowerCase() ? await repo.getWord(uid(req), id) : word });
 });
 
 vocabularyRouter.delete('/words/:id', async (req, res) => {

@@ -5,14 +5,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Cài đặt – Learn TOEIC</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/settings.js"></script>
   </head>
   <body class="app" data-title="Cài đặt">
     <div id="page" hidden>
       <section class="panel">
-        <h2>Cài đặt</h2>
-        <p class="muted">Múi giờ, ngày thi, điểm mục tiêu, khoảng lặp ôn tập, số từ mới mỗi ngày, giọng phát âm mặc định.</p>
-        <p class="muted"><em>Chức năng đang được xây dựng.</em></p>
+        <h2>🔊 Phát âm</h2>
+        <p>
+          Khi thêm từ, app <b>tự lấy</b> bản ghi giọng người thật từ
+          <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a>
+          (thường có giọng US, đôi khi có UK). Từ nào không có thì dùng giọng đọc của trình duyệt.
+        </p>
+        <h3>Lấy phát âm Cambridge (UK + US)</h3>
+        <p class="muted">
+          Cambridge chặn máy chủ tự tải trang, nên dùng một nút trên thanh dấu trang: bạn mở trang từ trên Cambridge
+          trong trình duyệt của mình, bấm nút, phát âm UK / US và phiên âm được gửi về app.
+        </p>
+        <ol class="steps">
+          <li>Bấm <b>Tạo nút</b> bên dưới.</li>
+          <li><b>Kéo</b> nút "📥 Gửi sang Learn TOEIC" lên thanh dấu trang (hiện thanh dấu trang: <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">B</span>).</li>
+          <li>Ở trang một từ, bấm <b>Mở Cambridge ↗</b> (hoặc tự mở <code>dictionary.cambridge.org</code>), rồi bấm nút trên thanh dấu trang.</li>
+        </ol>
+        <p class="hint muted">
+          Lần đầu, trình duyệt có thể hỏi cho phép Cambridge truy cập "thiết bị trong mạng cục bộ" – chọn Cho phép
+          (để gửi về app đang chạy trên máy bạn). Từ chưa có trong kho sẽ được tự thêm.
+        </p>
+        <div class="row">
+          <button type="button" id="btn-token" class="btn btn-sm">Tạo nút</button>
+          <button type="button" id="btn-revoke" class="btn btn-ghost btn-sm" hidden>Thu hồi nút cũ</button>
+          <span id="token-status" class="muted small"></span>
+        </div>
+        <div id="bookmarklet" class="bookmarklet-box" hidden>
+          <a id="bookmarklet-link" class="bookmarklet" href="#" draggable="true">📥 Gửi sang Learn TOEIC</a>
+          <span class="muted small">← kéo nút này lên thanh dấu trang (đừng bấm ở đây)</span>
+          <details>
+            <summary class="small">Không kéo được? Tạo dấu trang thủ công</summary>
+            <p class="small muted">Tạo dấu trang mới, tên tùy ý, dán đoạn dưới vào ô URL:</p>
+            <textarea id="bookmarklet-code" rows="3" readonly></textarea>
+            <div class="row"><button type="button" id="btn-copy-code" class="btn btn-ghost btn-sm">📋 Copy</button></div>
+          </details>
+          <p class="hint muted">Nút chứa mã bí mật của tài khoản bạn – đừng chia sẻ. Bấm "Tạo nút" lần nữa sẽ làm nút cũ ngừng hoạt động.</p>
+        </div>
       </section>
     </div>
   </body>

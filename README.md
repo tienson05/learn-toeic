@@ -63,6 +63,12 @@ Mọi API dưới đây cần đăng nhập và chỉ thấy dữ liệu của c
 | `POST /api/words/:id/phrases` · `PATCH / DELETE /api/phrases/:id` | Cụm từ đi kèm |
 | `POST /api/words/:id/relations` · `DELETE /api/relations/:id` | Đồng nghĩa / trái nghĩa / dễ nhầm (tự liên kết nếu từ đã có trong kho) |
 | `GET / POST /api/decks` · `PATCH / DELETE /api/decks/:id` | Bộ từ (xóa bộ không xóa từ) |
+| `POST /api/words/:id/pronunciation` | Lấy (lại) phát âm từ Wiktionary (tự chạy khi thêm từ) |
+| `GET /api/audio/:accent/:file` | Phát file mp3 đã lưu (`storage/audio/`) |
+| `GET / POST / DELETE /api/pronunciation/token` | Mã bí mật cho bookmarklet Cambridge (tạo trong Cài đặt) |
+| `POST /api/pronunciation/cambridge` | Bookmarklet gửi phát âm Cambridge (header `X-Import-Token`, CORS chỉ cho Cambridge) |
+
+Phát âm: xem [docs/vocabulary.md §5](docs/vocabulary.md#5-phát-âm-âm-thanh).
 
 ## Tạo database (PostgreSQL 15+)
 
@@ -73,6 +79,7 @@ psql -U postgres -f database/migrations/000_create_database.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/001_init.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/002_views_functions.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/003_username_auth.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/004_pronunciation.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_templates.sql
 ```
 
@@ -82,6 +89,7 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_
 | `migrations/001_init.sql` | 29 bảng: tài khoản, session, từ vựng (câu, cụm từ, quan hệ, tag), paraphrase, lộ trình, lỗi sai, listening, bẫy, ngữ pháp, tốc độ, đề thi, thẻ ôn, lịch sử ôn, bảng mẫu |
 | `migrations/002_views_functions.sql` | Trigger khởi tạo không gian riêng khi tạo tài khoản, hàm bắt đầu lộ trình từ mẫu, các VIEW thống kê |
 | `migrations/003_username_auth.sql` | Đăng nhập bằng tên tài khoản (duy nhất) thay cho email |
+| `migrations/004_pronunciation.sql` | Nguồn phát âm của từ (Wiktionary / Cambridge), mã bí mật cho bookmarklet |
 | `seeds/system/001_templates.sql` | Dữ liệu mẫu: 42 bẫy L/R, 15 chủ điểm ngữ pháp, 20 paraphrase, lộ trình 45 ngày |
 | `queries/review_queue.sql` | Hàng ôn hôm nay (`$1` = user_id) |
 | `queries/dashboard.sql` | Số liệu trang chủ (`$1` = user_id) |
@@ -108,7 +116,7 @@ learn-toeic-with-ts/
 │       ├── users/            # Hồ sơ & cài đặt (múi giờ, ngày thi, thang khoảng lặp…)
 │       ├── decks/            # Bộ từ vựng để tự phân nhóm (không chia sẻ)
 │       ├── vocabulary/       # Từ vựng, paraphrase
-│       ├── pronunciation/    # Lấy phát âm UK/US + IPA từ Cambridge, lưu mp3 local
+│       ├── pronunciation/    # Phát âm UK/US + IPA: Wiktionary tự động, Cambridge qua bookmarklet; lưu mp3 local
 │       ├── reviews/          # Ôn tập ngắt quãng: hàng ôn hôm nay, chấm điểm, lịch sử
 │       ├── mistakes/         # Sổ lỗi sai
 │       ├── listening/        # Nghe không ra, chép chính tả, shadowing

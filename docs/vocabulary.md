@@ -88,41 +88,54 @@ tags, word_tags  id, user_id, name  /  word_id, tag_id
 
 ## 5. Phát âm (âm thanh)
 
-Dùng cá nhân, chạy local → lấy phát âm **người thật đọc** từ Cambridge Dictionary (giọng UK và US).
+Dùng cá nhân, chạy local → phát âm **người thật đọc**, lưu file mp3 trên máy. Hai nguồn:
 
-### Cách hoạt động
+| Nguồn | Khi nào | Giọng | Ghi chú |
+|---|---|---|---|
+| **Wiktionary** (API MediaWiki) | Tự động khi thêm từ / đổi chữ của từ, hoặc bấm "🔄 Lấy lại từ Wiktionary" | Thường có US, đôi khi UK | Phiên âm RP → ô UK, GA → ô US (chỉ điền ô đang trống) |
+| **Cambridge** (bookmarklet) | Người dùng mở trang từ trên Cambridge rồi bấm nút "📥 Gửi sang Learn TOEIC" | UK + US | Ghi đè âm thanh + phiên âm; Wiktionary không ghi đè lại |
+| Giọng trình duyệt | Không có bản ghi (câu, cụm dài, từ hiếm) | en-GB / en-US | Web Speech API |
 
-1. Khi lưu từ mới (hoặc bấm **"Lấy phát âm"**), **server** tải trang
-   `https://dictionary.cambridge.org/dictionary/english/{từ}` (cụm từ: thay dấu cách bằng `-`,
-   vd `look-forward-to`). Phải làm ở server vì trình duyệt bị chặn CORS.
-2. Đọc HTML lấy:
-   - file mp3 giọng **UK** và **US** (thẻ `<source type="audio/mpeg">` trong khối phát âm uk / us),
-   - phiên âm IPA UK / US → **tự điền ô phiên âm**.
-   - Từ có nhiều mục (vd *record* n / v): lấy mục khớp loại từ người dùng chọn, không có thì lấy mục đầu.
-3. Tải mp3 về máy, lưu ở `storage/audio/` (vd `storage/audio/us/record_v.mp3`), ghi đường dẫn vào DB.
-   Lần sau phát từ file local, **không tải lại**.
-4. Không tìm thấy (câu, cụm từ không có mục riêng, từ hiếm) → dùng giọng đọc của trình duyệt (Web Speech API).
+### Vì sao Cambridge phải dùng bookmarklet
 
-| Nội dung | Nguồn âm thanh |
-|---|---|
-| Từ đơn, phrasal verb có mục riêng | Cambridge (UK + US, người thật) |
-| Cụm từ khác, câu tự đặt, câu ví dụ | Giọng đọc trình duyệt |
+Cambridge đặt lớp chống bot (Cloudflare "Just a moment…") → máy chủ **không tự tải trang được**, và app
+**không giả trình duyệt / vượt lớp kiểm tra** đó. Thay vào đó người dùng tự mở trang trong trình duyệt của mình,
+bookmarklet đọc phát âm ngay trên trang đang xem (link mp3 UK/US + IPA của từng mục loại từ), tải mp3 trong chính
+trang đó rồi gửi về `POST /api/pronunciation/cambridge`.
 
-### Quy tắc lấy dữ liệu (lịch sự, tránh bị chặn)
+- Xác thực bằng **mã bí mật** riêng (header `X-Import-Token`, DB chỉ lưu SHA-256) vì cookie đăng nhập không được gửi
+  từ trang web khác. Tạo / tạo lại / thu hồi trong **Cài đặt**; tạo lại thì nút cũ ngừng hoạt động.
+- CORS chỉ mở cho `https://dictionary.cambridge.org` (kèm `Access-Control-Allow-Private-Network`).
+- Nút "Mở Cambridge ↗" ở trang từ gắn `#learn-toeic-word=<id>` → bookmarklet cập nhật đúng từ đó.
+  Không có thì khớp theo chữ (vd `record` n và v đều được cập nhật, mỗi từ lấy mục đúng loại từ);
+  chưa có trong kho thì tự thêm từ mới.
+- Mã nguồn bookmarklet: `public/js/pronunciation/bookmarklet.src.js`.
 
-- Chỉ tải **khi người dùng thêm/bấm**, mỗi từ 1 lần, lưu cache vĩnh viễn.
-- Khi nhập hàng loạt (vd nhập từ Excel): xếp hàng, **mỗi request cách nhau ≥ 1,5 giây**.
-- Có thời gian chờ (timeout) và thử lại tối đa 1 lần; lỗi thì đánh dấu để thử lại sau, không chặn việc lưu từ.
-- File âm thanh chỉ dùng cá nhân trên máy: `storage/audio/` nằm trong `.gitignore`, không đưa lên git hay chia sẻ.
-  Nếu sau này đưa app lên mạng cho người khác dùng thì phải đổi sang nguồn khác.
-- Cambridge có thể đổi cấu trúc HTML → phần đọc HTML để riêng trong `src/modules/pronunciation/`,
-  có unit test với file HTML mẫu đã lưu; hỏng thì chỉ sửa một chỗ, app vẫn chạy nhờ giọng trình duyệt.
+### Wiktionary
+
+1. `en.wiktionary.org/w/api.php?action=parse&prop=wikitext` → đọc mục ==English==: `{{IPA|en|...|a=RP/GA}}`,
+   `{{audio|en|en-us-xxx.ogg|a=US}}`; chọn đúng cách đọc theo loại từ (vd `en-us-record-noun.ogg` / `-verb`).
+   Đổi `ɹ` → `r` cho giống từ điển phổ thông. Bỏ giọng Úc, NZ, Ấn…
+2. `commons.wikimedia.org` (`prop=videoinfo&viprop=derivatives`) → link bản mp3 của file .ogg.
+3. Tải mp3 từ `upload.wikimedia.org` (chỉ host này).
+
+Free Dictionary API (dictionaryapi.dev) cũng dùng các bản ghi này nhưng link mp3 của họ đã hỏng (404) nên không dùng.
+
+### Quy tắc
+
+- Mọi request ra ngoài đi **lần lượt, cách nhau ≥ 1 giây**, timeout 10 giây, thử lại 1 lần khi lỗi mạng / 5xx;
+  User-Agent mô tả app. Lỗi → `audio_status = error`, không chặn việc lưu từ.
+- File lưu ở `storage/audio/{uk,us}/<nguồn>-<hash>.mp3` (tên theo link gốc → cùng file không tải lại),
+  kiểm tra đúng mp3, tối đa 1 MB. Thư mục nằm trong `.gitignore` – chỉ dùng cá nhân, không đưa lên git hay chia sẻ.
+- Phát file qua `GET /api/audio/:accent/:file`, chỉ khi file thuộc một từ của chính người dùng.
+- Câu / cụm dài hơn 4 chữ: không tra, dùng giọng trình duyệt.
 
 ### Dữ liệu
 
 ```
-words   + ipa_uk, ipa_us, audio_uk_path, audio_us_path,
+words   + ipa_uk, ipa_us, audio_uk_path, audio_us_path, audio_source (wiktionary|cambridge),
           audio_status (pending|ok|not_found|error), audio_fetched_at
+users   + import_token_hash
 ```
 
-Cài đặt người dùng: giọng mặc định khi phát (US / UK), tự phát âm khi lật thẻ (bật/tắt).
+Cài đặt người dùng (sau này): giọng mặc định khi phát (US / UK), tự phát âm khi lật thẻ (bật/tắt).

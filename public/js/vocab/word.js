@@ -5,7 +5,7 @@
  */
 import { api } from '../api.js';
 import { mountLayout } from '../layout.js';
-import { copyText, el, speakButton, toast } from '../ui.js';
+import { copyText, el, pronounceButton, speakButton, toast } from '../ui.js';
 import { buildSentenceCheckPrompt, buildWordPrompt, parseSentenceCheck, parseWordResult } from './ai.js';
 import { PARTS, PHRASE_KINDS, POS, RELATIONS, SENTENCE_KINDS, TOPICS } from './constants.js';
 
@@ -32,6 +32,8 @@ async function init() {
   const field = (name) => form.elements.namedItem(name);
   const value = (name) => field(name).value.trim();
   const currentTerm = () => value('term') || word?.term || '';
+  // Âm thanh đã lưu chỉ đúng khi chữ trong ô "Từ" chưa bị sửa
+  const audioWord = () => (word && lower(word.term) === lower(currentTerm()) ? word : { term: currentTerm() });
   const lower = (s) => (s ?? '').trim().toLowerCase();
   const option = (val, label) => el('option', { value: val, text: label });
   const fillSelect = (select, map) => select.append(...Object.entries(map).map(([k, v]) => option(k, v)));
@@ -53,7 +55,7 @@ async function init() {
   fillSelect($('add-sentence').elements.namedItem('kind'), SENTENCE_KINDS);
   fillSelect($('add-phrase').elements.namedItem('kind'), PHRASE_KINDS);
   for (const span of form.querySelectorAll('[data-speak]')) {
-    span.replaceWith(speakButton(currentTerm, span.dataset.speak, span.dataset.speak === 'en-GB' ? 'UK' : 'US'));
+    span.replaceWith(pronounceButton(audioWord, span.dataset.speak, span.dataset.speak === 'en-GB' ? 'UK' : 'US'));
   }
 
   const [decksRes, topicsRes] = await Promise.all([api('/api/decks'), api('/api/words/topics')]);
@@ -413,7 +415,7 @@ async function init() {
     const term = word?.term ?? '';
     $('title').textContent = isNew ? 'Thêm từ mới' : term;
     document.title = `${isNew ? 'Thêm từ' : term} – Learn TOEIC`;
-    $('title-speak').replaceChildren(...(isNew ? [] : [speakButton(term, 'en-GB', '🔊 UK'), speakButton(term, 'en-US', '🔊 US')]));
+    $('title-speak').replaceChildren(...(isNew ? [] : [pronounceButton(() => word, 'en-GB', '🔊 UK'), pronounceButton(() => word, 'en-US', '🔊 US')]));
     let status;
     if (isNew) status = el('span', { class: 'muted small', text: 'Câu, cụm từ… sẽ được lưu cùng lúc khi bấm Lưu từ' });
     else if (word.isComplete) status = el('span', { class: 'badge badge-ok', text: '✓ Hoàn thiện' });
@@ -436,6 +438,55 @@ async function init() {
     );
   }
 
+  // ---------- Phát âm (Wiktionary tự động, Cambridge qua bookmarklet) ----------
+  function renderPronBar() {
+    const bar = $('pron-bar');
+    bar.hidden = isNew;
+    if (isNew) return;
+    const accents = [word.audioUkPath && 'UK', word.audioUsPath && 'US'].filter(Boolean).join(' + ');
+    let status;
+    if (word.audioSource === 'cambridge') status = `✓ Phát âm Cambridge (${accents})`;
+    else if (word.audioSource === 'wiktionary') status = `✓ Phát âm Wiktionary (${accents})`;
+    else if (word.audioStatus === 'pending') status = 'Đang lấy phát âm…';
+    else if (word.audioStatus === 'error') status = 'Lấy phát âm bị lỗi – đang dùng giọng trình duyệt';
+    else status = 'Chưa có bản ghi – đang dùng giọng trình duyệt';
+    const slug = encodeURIComponent(word.term.trim().toLowerCase().replace(/\s+/g, '-'));
+    bar.replaceChildren(
+      el('span', { class: 'pron-status', text: status }),
+      // Đang dùng Cambridge thì không cho Wiktionary thay thế
+      ...(word.audioSource === 'cambridge'
+        ? []
+        : [el('button', { type: 'button', class: 'link-btn', text: '🔄 Lấy lại từ Wiktionary', onclick: fetchPronunciation })]),
+      el('a', {
+        href: `https://dictionary.cambridge.org/dictionary/english/${slug}#learn-toeic-word=${word.id}`,
+        target: '_blank',
+        rel: 'noopener',
+        title: 'Mở Cambridge rồi bấm nút "📥 Gửi sang Learn TOEIC" trên thanh dấu trang (tạo trong Cài đặt)',
+        text: 'Mở Cambridge ↗',
+      }),
+    );
+  }
+
+  /** Cập nhật riêng phần phát âm (không vẽ lại câu / cụm đang sửa dở). */
+  async function refreshAudio() {
+    const res = await api(`/api/words/${wordId}`);
+    if (!res.ok) return;
+    const w = res.data.word;
+    for (const key of ['audioUkPath', 'audioUsPath', 'audioStatus', 'audioSource', 'ipaUk', 'ipaUs']) word[key] = w[key];
+    for (const key of ['ipaUk', 'ipaUs']) if (!value(key) && w[key]) field(key).value = w[key];
+    renderPronBar();
+  }
+
+  async function fetchPronunciation() {
+    word.audioStatus = 'pending';
+    renderPronBar();
+    const res = await call('POST', `/api/words/${wordId}/pronunciation`);
+    await refreshAudio();
+    if (!res.ok) return;
+    const st = res.data.pronunciation.audioStatus;
+    toast(st === 'ok' ? 'Đã lấy phát âm' : st === 'not_found' ? 'Wiktionary không có bản ghi cho từ này – thử Cambridge' : 'Lấy phát âm bị lỗi', st === 'ok' ? 'ok' : 'info');
+  }
+
   function applyWord(w) {
     word = w;
     items.sentences = w.sentences;
@@ -444,6 +495,7 @@ async function init() {
     renderHeader();
     renderItems();
     renderRefs();
+    renderPronBar();
   }
 
   async function refresh() {
@@ -623,5 +675,12 @@ async function init() {
       return;
     }
     fillForm(res.data.word);
+    // Từ vừa thêm: server đang lấy phát âm chạy nền → hỏi lại vài lần
+    for (let i = 0; i < 5 && word.audioStatus === 'pending'; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      await refreshAudio();
+    }
+    // Quay lại từ tab Cambridge (sau khi bấm bookmarklet) → cập nhật phát âm
+    window.addEventListener('focus', refreshAudio);
   }
 }

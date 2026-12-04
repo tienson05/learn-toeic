@@ -23,7 +23,7 @@ const WORD_COLUMNS = `
   w.ipa_uk AS "ipaUk", w.ipa_us AS "ipaUs", w.word_family AS "wordFamily",
   w.topic, w.toeic_part AS "toeicPart", w.source, w.mnemonic, w.image_url AS "imageUrl",
   w.deck_id AS "deckId", d.title AS "deckTitle",
-  w.audio_uk_path AS "audioUkPath", w.audio_us_path AS "audioUsPath", w.audio_status AS "audioStatus",
+  w.audio_uk_path AS "audioUkPath", w.audio_us_path AS "audioUsPath", w.audio_status AS "audioStatus", w.audio_source AS "audioSource",
   w.is_complete AS "isComplete", w.created_at AS "createdAt", w.updated_at AS "updatedAt"`;
 
 const SENTENCE_COLUMNS = `

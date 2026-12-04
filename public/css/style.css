@@ -425,3 +425,29 @@ label.field input, label.field select, label.field textarea { font-weight: 400; 
   .span-2 { grid-column: 1 / -1; }
   .family { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---------- Phát âm ---------- */
+.icon-btn.has-audio { color: #067647; }
+.pron-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: -6px 0 16px;
+  font-size: 0.88rem;
+}
+.pron-status { color: var(--muted); }
+.bookmarklet-box { margin-top: 14px; padding: 14px; border: 1px dashed var(--border); border-radius: 10px; }
+.bookmarklet {
+  display: inline-block;
+  padding: 8px 14px;
+  margin-right: 8px;
+  border-radius: 8px;
+  background: #0f2a43;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: grab;
+}
+.bookmarklet-box textarea { font-family: ui-monospace, Consolas, monospace; font-size: 0.78rem; margin-top: 6px; }
+code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }

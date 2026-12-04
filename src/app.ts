@@ -6,12 +6,15 @@ import { checkDb } from './db/pool.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { decksRouter } from './modules/decks/decks.routes.js';
+import { cambridgeImportRouter, pronunciationRouter } from './modules/pronunciation/pronunciation.routes.js';
 import { vocabularyRouter } from './modules/vocabulary/vocabulary.routes.js';
 
 export function createApp() {
   const app = express();
 
   app.use(helmet());
+  // Bookmarklet Cambridge: CORS + mã bí mật riêng, body lớn hơn → đặt trước json() và session
+  app.use('/api/pronunciation/cambridge', cambridgeImportRouter);
   app.use(express.json({ limit: '1mb' }));
   // Giao diện: các trang HTML tĩnh trong public/ (index.html, login.html, register.html)
   app.use(express.static(path.resolve('public'), { extensions: ['html'] }));
@@ -33,6 +36,7 @@ export function createApp() {
 
   app.use('/api/auth', authRouter);
   app.use('/api/decks', decksRouter);
+  app.use('/api', pronunciationRouter);
   app.use('/api', vocabularyRouter);
 
   app.use(notFound);
