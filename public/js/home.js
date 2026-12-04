@@ -1,15 +1,6 @@
-import { api, getCurrentUser } from './api.js';
+import { mountLayout } from './layout.js';
 
-const user = await getCurrentUser();
-if (!user) {
-  location.replace('/login');
-} else {
-  document.getElementById('username').textContent = user.username;
+const user = await mountLayout();
+if (user) {
   document.getElementById('greeting-name').textContent = user.username;
-  document.getElementById('app').hidden = false;
-
-  document.getElementById('logout').addEventListener('click', async () => {
-    await api('/api/auth/logout', { method: 'POST' });
-    location.replace('/login');
-  });
 }
