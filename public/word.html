@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Từ vựng – Learn TOEIC</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <script type="module" src="/js/vocab/word.js"></script>
+  </head>
+  <body class="app" data-title="Từ vựng" data-nav="/vocabulary">
+    <div id="page" hidden>
+      <div class="word-head">
+        <a class="back" href="/vocabulary">‹ Kho từ</a>
+        <div class="word-title">
+          <h2 id="title">Thêm từ mới</h2>
+          <span id="title-speak"></span>
+          <span id="status"></span>
+        </div>
+        <button type="button" id="btn-delete" class="btn btn-danger btn-sm" hidden>Xóa từ</button>
+      </div>
+
+      <details class="panel ai-box" id="ai-box">
+        <summary><strong>🤖 Điền nhanh bằng ChatGPT</strong> <span class="muted">– không cần API key</span></summary>
+        <ol class="steps">
+          <li>Gõ từ vào ô <b>Từ</b> bên dưới → bấm <b>Copy prompt</b>.</li>
+          <li>Dán vào ChatGPT (hoặc AI bất kỳ), copy nguyên khối JSON trả về.</li>
+          <li>Dán vào ô dưới → <b>Đọc kết quả</b>, tick những mục muốn dùng → <b>Áp dụng</b>.</li>
+        </ol>
+        <div class="row">
+          <button type="button" id="btn-copy-prompt" class="btn btn-ghost btn-sm">📋 Copy prompt</button>
+          <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Mở ChatGPT ↗</a>
+        </div>
+        <textarea id="ai-result" rows="4" placeholder="Dán kết quả JSON từ ChatGPT vào đây…"></textarea>
+        <div class="row"><button type="button" id="btn-parse" class="btn btn-sm">Đọc kết quả</button></div>
+        <div id="ai-preview" hidden></div>
+      </details>
+
+      <form id="word-form" class="panel" autocomplete="off" novalidate>
+        <h3>Thông tin cơ bản</h3>
+        <div class="grid">
+          <label class="field span-2">Từ / cụm từ *<input name="term" required maxlength="100" placeholder="vd: postpone" /></label>
+          <label class="field">Loại từ<select name="partOfSpeech"><option value="">—</option></select></label>
+          <label class="field span-3">Nghĩa tiếng Việt<input name="meaningVi" maxlength="500" placeholder="vd: hoãn lại" /></label>
+          <label class="field">Phiên âm UK<span class="input-speak"><input name="ipaUk" maxlength="100" placeholder="/pəʊstˈpəʊn/" /><span data-speak="en-GB"></span></span></label>
+          <label class="field">Phiên âm US<span class="input-speak"><input name="ipaUs" maxlength="100" placeholder="/poʊstˈpoʊn/" /><span data-speak="en-US"></span></span></label>
+          <label class="field">Part TOEIC<select name="toeicPart"><option value="">—</option></select></label>
+          <label class="field">Chủ đề<input name="topic" list="topic-list" maxlength="100" placeholder="Chọn hoặc gõ" /></label>
+          <label class="field">Bộ từ<select name="deckId"></select></label>
+          <label class="field">Nguồn<input name="source" maxlength="200" placeholder="vd: ETS 2024 Test 3" /></label>
+        </div>
+        <datalist id="topic-list"></datalist>
+        <fieldset class="family">
+          <legend>Word family</legend>
+          <label class="field">n<input name="family.n" maxlength="200" /></label>
+          <label class="field">v<input name="family.v" maxlength="200" /></label>
+          <label class="field">adj<input name="family.adj" maxlength="200" /></label>
+          <label class="field">adv<input name="family.adv" maxlength="200" /></label>
+        </fieldset>
+        <label class="field">Mẹo nhớ<textarea name="mnemonic" rows="2" maxlength="1000" placeholder="Liên tưởng, âm gần giống tiếng Việt, câu chuyện…"></textarea></label>
+        <label class="field">Link hình ảnh<input name="imageUrl" maxlength="500" placeholder="https://…" /></label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-auto" id="btn-save">Lưu</button>
+          <span class="muted small">Ctrl + S</span>
+          <span id="dirty" class="muted small" hidden>• Có thay đổi chưa lưu</span>
+        </div>
+      </form>
+
+      <section class="panel">
+        <h3>Câu ví dụ</h3>
+        <p class="hint muted">Tự đặt câu là cách nhớ lâu nhất. Từ được tính là <b>hoàn thiện</b> khi có nghĩa + ít nhất 1 câu tự đặt.</p>
+        <ul id="sentences" class="items"></ul>
+        <form id="add-sentence" class="add-form" autocomplete="off">
+          <textarea name="en" rows="2" maxlength="1000" placeholder="Câu tiếng Anh có dùng từ này…" required></textarea>
+          <div class="row">
+            <input name="vi" maxlength="1000" placeholder="Nghĩa tiếng Việt (không bắt buộc)" />
+            <select name="kind" aria-label="Loại câu"></select>
+            <button type="submit" class="btn btn-sm">Thêm câu</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h3>Cụm từ đi kèm</h3>
+        <ul id="phrases" class="items"></ul>
+        <form id="add-phrase" class="add-form" autocomplete="off">
+          <div class="row">
+            <input name="phrase" maxlength="200" placeholder="vd: postpone a meeting" required />
+            <input name="meaningVi" maxlength="500" placeholder="Nghĩa" />
+            <select name="kind" aria-label="Loại cụm"></select>
+          </div>
+          <div class="row">
+            <input name="example" maxlength="1000" placeholder="Ví dụ (không bắt buộc)" />
+            <button type="submit" class="btn btn-sm">Thêm cụm</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel">
+        <h3>Đồng nghĩa · Trái nghĩa · Dễ nhầm</h3>
+        <p class="hint muted">Từ đã có trong kho sẽ tự liên kết (bấm để mở). Chưa có thì bấm ＋ để thêm vào kho.</p>
+        <div id="relations"></div>
+      </section>
+
+      <section class="panel" id="refs" hidden>
+        <h3>Được nhắc đến ở</h3>
+        <ul id="ref-list" class="chips"></ul>
+      </section>
+    </div>
+  </body>
+</html>

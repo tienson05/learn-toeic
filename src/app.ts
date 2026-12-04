@@ -5,6 +5,8 @@ import { sessionMiddleware } from './config/session.js';
 import { checkDb } from './db/pool.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { decksRouter } from './modules/decks/decks.routes.js';
+import { vocabularyRouter } from './modules/vocabulary/vocabulary.routes.js';
 
 export function createApp() {
   const app = express();
@@ -30,6 +32,8 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/decks', decksRouter);
+  app.use('/api', vocabularyRouter);
 
   app.use(notFound);
   app.use(errorHandler);

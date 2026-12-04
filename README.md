@@ -48,6 +48,22 @@ Node.js + TypeScript + PostgreSQL.
 | `POST /api/auth/logout` | Đăng xuất |
 | `GET /api/auth/me` | Người đang đăng nhập (401 nếu chưa) |
 
+## Từ vựng
+
+Trang `/vocabulary` (danh sách, tìm kiếm, thêm nhanh – phím `N`) và `/word` (thêm đầy đủ / xem / sửa, điền nhanh bằng ChatGPT).
+Mọi API dưới đây cần đăng nhập và chỉ thấy dữ liệu của chính tài khoản đó.
+
+| API | Mô tả |
+|---|---|
+| `GET /api/words` | `?q=&deckId=&topic=&part=&incomplete=1&sort=newest|oldest|alpha&page=&limit=` |
+| `POST /api/words` | Tạo từ, có thể kèm `sentences`, `phrases`, `relations` |
+| `GET /api/words/topics` | Các chủ đề đang dùng |
+| `GET / PATCH / DELETE /api/words/:id` | Chi tiết (kèm câu, cụm, quan hệ, "được nhắc đến ở") / sửa / xóa |
+| `POST /api/words/:id/sentences` · `PATCH / DELETE /api/sentences/:id` | Câu ví dụ (tự đặt, trong đề, ví dụ AI) |
+| `POST /api/words/:id/phrases` · `PATCH / DELETE /api/phrases/:id` | Cụm từ đi kèm |
+| `POST /api/words/:id/relations` · `DELETE /api/relations/:id` | Đồng nghĩa / trái nghĩa / dễ nhầm (tự liên kết nếu từ đã có trong kho) |
+| `GET / POST /api/decks` · `PATCH / DELETE /api/decks/:id` | Bộ từ (xóa bộ không xóa từ) |
+
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):

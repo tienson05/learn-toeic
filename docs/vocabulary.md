@@ -28,7 +28,7 @@ Càng tự đặt câu và tự liên kết từ, càng nhớ lâu (hiệu ứng
 2. Dán vào ChatGPT (hoặc AI bất kỳ), copy kết quả.
 3. Bấm **"Dán kết quả"** → app tự điền vào form → người dùng xem, sửa, rồi lưu.
 
-Prompt mẫu (app tự thay `{word}`):
+Prompt (app tự thay `{word}`; bản đầy đủ nằm trong `public/js/vocab/ai.js`):
 
 ```text
 Bạn là giáo viên TOEIC. Với từ "{word}", hãy trả về DUY NHẤT một khối JSON đúng mẫu sau,
@@ -36,8 +36,10 @@ nghĩa tiếng Việt, ví dụ trong bối cảnh công sở / TOEIC, không gi
 {
   "word": "{word}",
   "part_of_speech": "n | v | adj | adv | ...",
-  "ipa": "/.../",
+  "ipa_uk": "/.../",
+  "ipa_us": "/.../",
   "meaning_vi": "...",
+  "topic": "1 trong 20 chủ đề gợi ý",
   "word_family": { "n": "", "v": "", "adj": "", "adv": "" },
   "synonyms": ["..."],
   "antonyms": ["..."],
@@ -55,6 +57,10 @@ Câu đúng ngữ pháp và tự nhiên chưa? Nếu chưa, đưa ra câu đã s
 Trả về JSON: { "is_correct": true/false, "corrected": "...", "explanation_vi": "..." }
 ```
 
+App chấp nhận cả kết quả hơi "lệch mẫu": có rào ```json, chữ thừa trước/sau, dấu phẩy thừa,
+ngoặc kép cong, loại từ viết dài ("noun", "phrasal verb"), mảng viết thành chuỗi "a, b".
+Trước khi điền, app hiện bảng xem trước có ô tick; ô đang có dữ liệu **không bị ghi đè** trừ khi tick.
+
 Dán kết quả → app lưu câu đã sửa, giữ câu cũ để xem lại lỗi mình hay mắc, đánh dấu "Đã kiểm tra".
 
 Sau này (tùy chọn): người dùng tự nhập API key của mình trong Cài đặt để app gọi AI trực tiếp,
@@ -62,7 +68,7 @@ bỏ bước copy/dán. Mặc định vẫn là copy/dán để không tốn ph�
 
 ## 3. Thêm từ thật nhanh
 
-- **Ô thêm nhanh** trên thanh trên cùng (phím tắt `N`): chỉ cần gõ từ + nghĩa, Enter là xong.
+- **Ô thêm nhanh** ở đầu trang Từ vựng (phím tắt `N`, phím `/` để tìm): chỉ cần gõ từ + nghĩa, Enter là xong.
 - Từ chưa điền đủ (chưa có câu tự đặt, chưa có cụm từ…) nằm trong **"Hộp từ chưa hoàn thiện"**
   để bổ sung sau (vd cuối buổi học).
 - Từ **sổ lỗi sai / nghe không ra / đoạn Part 7**: bôi đen một từ → "Thêm vào từ vựng",

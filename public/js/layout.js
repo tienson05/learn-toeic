@@ -1,4 +1,5 @@
 import { api, getCurrentUser } from './api.js';
+import { el } from './ui.js';
 
 /** Menu điều hướng – thêm trang mới thì thêm vào đây. */
 export const NAV = [
@@ -32,17 +33,6 @@ const SETTINGS = { href: '/settings', label: 'Cài đặt', icon: '⚙️' };
 
 const normalize = (path) => (path === '/index' || path === '/index.html' ? '/' : path.replace(/\.html$/, ''));
 
-function el(tag, attrs = {}, children = []) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    if (key === 'text') node.textContent = value;
-    else if (key === 'class') node.className = value;
-    else node.setAttribute(key, value);
-  }
-  for (const child of [].concat(children)) if (child) node.append(child);
-  return node;
-}
-
 function navLink(item, current) {
   const active = normalize(item.href) === current;
   return el('a', { href: item.href, class: 'nav-link' + (active ? ' active' : ''), ...(active ? { 'aria-current': 'page' } : {}) }, [
@@ -63,7 +53,8 @@ export async function mountLayout() {
     return null;
   }
 
-  const current = normalize(location.pathname);
+  // Trang con (vd /word) có thể chỉ định mục menu sáng qua <body data-nav="/vocabulary">
+  const current = normalize(document.body.dataset.nav ?? location.pathname);
   const pageTitle = document.body.dataset.title ?? '';
   const page = document.getElementById('page');
 

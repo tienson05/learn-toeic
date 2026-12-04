@@ -5,14 +5,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Từ vựng – Learn TOEIC</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/vocab/list.js"></script>
   </head>
   <body class="app" data-title="Từ vựng">
     <div id="page" hidden>
       <section class="panel">
-        <h2>Từ vựng</h2>
-        <p class="muted">Kho từ của bạn: thêm từ mới, câu tự đặt, cụm từ, đồng nghĩa / trái nghĩa, word family, phát âm Cambridge (UK / US).</p>
-        <p class="muted"><em>Chức năng đang được xây dựng.</em></p>
+        <div class="panel-head">
+          <h2>Thêm nhanh <span class="kbd" title="Phím tắt">N</span></h2>
+          <a class="btn btn-ghost btn-sm" href="/word">＋ Thêm từ đầy đủ</a>
+        </div>
+        <form id="quick-add" class="quick-add" autocomplete="off">
+          <input name="term" placeholder="Từ / cụm từ (vd: postpone)" aria-label="Từ" required maxlength="100" />
+          <select name="partOfSpeech" aria-label="Loại từ"><option value="">Loại từ</option></select>
+          <input name="meaningVi" placeholder="Nghĩa tiếng Việt" aria-label="Nghĩa" maxlength="500" />
+          <button class="btn btn-sm" type="submit">Thêm</button>
+        </form>
+        <p class="hint muted">Enter để lưu. Câu tự đặt, cụm từ, đồng nghĩa… bổ sung sau trong trang chi tiết.</p>
+      </section>
+
+      <section class="panel">
+        <div class="filters">
+          <input id="f-q" type="search" placeholder="Tìm từ hoặc nghĩa…" aria-label="Tìm kiếm" />
+          <select id="f-deck" aria-label="Bộ từ"><option value="">Tất cả bộ từ</option></select>
+          <select id="f-topic" aria-label="Chủ đề"><option value="">Tất cả chủ đề</option></select>
+          <select id="f-part" aria-label="Part"><option value="">Mọi Part</option></select>
+          <select id="f-sort" aria-label="Sắp xếp">
+            <option value="newest">Mới thêm</option>
+            <option value="oldest">Cũ nhất</option>
+            <option value="alpha">A → Z</option>
+          </select>
+          <label class="check"><input id="f-incomplete" type="checkbox" /> Chưa hoàn thiện</label>
+        </div>
+        <p id="summary" class="muted summary"></p>
+        <div class="table-wrap">
+          <table class="table words-table">
+            <thead>
+              <tr>
+                <th class="col-audio"></th>
+                <th>Từ</th>
+                <th>Nghĩa</th>
+                <th class="hide-sm">Chủ đề</th>
+                <th class="hide-sm">Câu / cụm</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="empty" class="empty" hidden></div>
+        <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+          <button type="button" class="btn btn-ghost btn-sm" id="prev">‹ Trước</button>
+          <span id="page-info" class="muted"></span>
+          <button type="button" class="btn btn-ghost btn-sm" id="next">Sau ›</button>
+        </nav>
       </section>
     </div>
   </body>
