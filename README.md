@@ -34,6 +34,20 @@ Node.js + TypeScript + PostgreSQL.
 | `npm test` | Chạy test (vitest) |
 | `npm run format` | Định dạng code bằng prettier |
 
+## Đăng nhập
+
+- Trang: `/register` (đăng ký), `/login` (đăng nhập), `/` (trang chủ – cần đăng nhập).
+- Tên tài khoản: 3–32 ký tự, chữ không dấu / số / `_` / `.`, duy nhất (không phân biệt hoa thường). Mật khẩu ≥ 8 ký tự.
+- Mật khẩu băm bằng argon2id; phiên đăng nhập lưu ở bảng `user_sessions`, cookie `httpOnly`, giữ 30 ngày.
+- Đăng nhập / đăng ký tối đa 20 lần / 15 phút mỗi IP.
+
+| API | Mô tả |
+|---|---|
+| `POST /api/auth/register` | `{ username, password }` → tạo tài khoản + đăng nhập luôn |
+| `POST /api/auth/login` | `{ username, password }` |
+| `POST /api/auth/logout` | Đăng xuất |
+| `GET /api/auth/me` | Người đang đăng nhập (401 nếu chưa) |
+
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):
@@ -42,6 +56,7 @@ Chạy lần lượt (thay `postgres` bằng user của bạn):
 psql -U postgres -f database/migrations/000_create_database.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/001_init.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/002_views_functions.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/003_username_auth.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_templates.sql
 ```
 
@@ -50,6 +65,7 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_
 | `migrations/000_create_database.sql` | Tạo database `learn_toeic` (UTF-8) |
 | `migrations/001_init.sql` | 29 bảng: tài khoản, session, từ vựng (câu, cụm từ, quan hệ, tag), paraphrase, lộ trình, lỗi sai, listening, bẫy, ngữ pháp, tốc độ, đề thi, thẻ ôn, lịch sử ôn, bảng mẫu |
 | `migrations/002_views_functions.sql` | Trigger khởi tạo không gian riêng khi tạo tài khoản, hàm bắt đầu lộ trình từ mẫu, các VIEW thống kê |
+| `migrations/003_username_auth.sql` | Đăng nhập bằng tên tài khoản (duy nhất) thay cho email |
 | `seeds/system/001_templates.sql` | Dữ liệu mẫu: 42 bẫy L/R, 15 chủ điểm ngữ pháp, 20 paraphrase, lộ trình 45 ngày |
 | `queries/review_queue.sql` | Hàng ôn hôm nay (`$1` = user_id) |
 | `queries/dashboard.sql` | Số liệu trang chủ (`$1` = user_id) |

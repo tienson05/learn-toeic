@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng ký – Learn TOEIC</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <script type="module" src="/js/register.js"></script>
+  </head>
+  <body>
+    <main class="auth-page">
+      <form id="register-form" class="auth-card" novalidate>
+        <div class="brand">Learn TOEIC</div>
+        <h1>Tạo tài khoản</h1>
+        <p class="subtitle">Mỗi tài khoản là một không gian học riêng</p>
+
+        <div class="form-error" role="alert"></div>
+
+        <div class="field">
+          <label for="username">Tên tài khoản</label>
+          <input id="username" name="username" autocomplete="username" autofocus required />
+          <div class="hint">3–32 ký tự: chữ không dấu, số, dấu _ hoặc .</div>
+          <div class="field-error" data-error-for="username"></div>
+        </div>
+
+        <div class="field">
+          <label for="password">Mật khẩu</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" required />
+          <div class="hint">Tối thiểu 8 ký tự</div>
+          <div class="field-error" data-error-for="password"></div>
+        </div>
+
+        <div class="field">
+          <label for="confirmPassword">Nhập lại mật khẩu</label>
+          <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" required />
+          <div class="field-error" data-error-for="confirmPassword"></div>
+        </div>
+
+        <button class="btn" type="submit">Tạo tài khoản</button>
+
+        <p class="switch">Đã có tài khoản? <a href="/login">Đăng nhập</a></p>
+      </form>
+    </main>
+  </body>
+</html>

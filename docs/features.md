@@ -22,7 +22,7 @@ Không giới hạn ở lộ trình 45 ngày.
 
 | Module | Chức năng | Thay cho (Excel) |
 |---|---|---|
-| `auth` | Đăng ký, đăng nhập, đăng xuất, quên mật khẩu (mật khẩu băm bcrypt/argon2, session). Đăng ký xong → chép dữ liệu mẫu vào tài khoản | – |
+| `auth` | Đăng ký, đăng nhập, đăng xuất bằng **tên tài khoản + mật khẩu** (không cần email; mật khẩu băm argon2id, session lưu trong PostgreSQL). Đăng ký xong → chép dữ liệu mẫu vào tài khoản | – |
 | `users` | Hồ sơ & cài đặt: múi giờ, ngày thi, điểm mục tiêu, thang khoảng lặp, số từ mới/ngày; xóa tài khoản | Ô "mục tiêu", "ngày thi" |
 | `decks` | Bộ từ vựng để tự phân nhóm (vd: "600 Essential Words", "Từ trong đề ETS") – chỉ để sắp xếp, không chia sẻ | – |
 | `vocabulary` | Hồ sơ từ: nghĩa, phiên âm, **câu tự đặt**, **cụm từ**, đồng nghĩa, **trái nghĩa**, word family, từ dễ nhầm, mẹo nhớ, ảnh, tag; điền nhanh bằng prompt ChatGPT (xem `vocabulary.md`); paraphrase | 01 – Từ mới, Paraphrase |
@@ -42,7 +42,7 @@ Không giới hạn ở lộ trình 45 ngày.
 Ngoài `users`, mọi bảng dưới đây đều có `user_id` (tham chiếu `users`, `ON DELETE CASCADE`).
 
 ```
-users            id, email, password_hash, display_name, created_at
+users            id, username (duy nhất, không phân biệt hoa thường), password_hash, display_name, last_login_at, created_at
 user_settings    user_id, timezone, exam_date, target_score, srs_intervals (int[]), new_cards_per_day, max_reviews_per_day
 
 decks            id, user_id, title, description

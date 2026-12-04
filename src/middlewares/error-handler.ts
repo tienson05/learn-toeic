@@ -10,6 +10,8 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (status >= 500) console.error('[server]', err);
   res.status(status).json({
     error: status >= 500 ? 'Lỗi máy chủ' : String(err?.message ?? 'Yêu cầu không hợp lệ'),
-    ...(isProduction ? {} : { detail: err instanceof Error ? err.message : String(err) }),
+    ...(isProduction || status < 500
+      ? {}
+      : { detail: err instanceof Error ? err.message : String(err) }),
   });
 };

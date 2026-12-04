@@ -1,20 +1,19 @@
 import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
+import { sessionMiddleware } from './config/session.js';
 import { checkDb } from './db/pool.js';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 
 export function createApp() {
   const app = express();
 
   app.use(helmet());
   app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: false }));
-  app.use(express.static(path.resolve('public')));
-
-  app.get('/', (_req, res) => {
-    res.json({ app: 'learn-toeic-with-ts', status: 'running', health: '/api/health' });
-  });
+  // Giao diện: các trang HTML tĩnh trong public/ (index.html, login.html, register.html)
+  app.use(express.static(path.resolve('public'), { extensions: ['html'] }));
+  app.use(sessionMiddleware);
 
   // Kiểm tra server + kết nối PostgreSQL
   app.get('/api/health', async (_req, res) => {
@@ -29,6 +28,8 @@ export function createApp() {
       });
     }
   });
+
+  app.use('/api/auth', authRouter);
 
   app.use(notFound);
   app.use(errorHandler);
