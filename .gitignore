@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+database/backups/*
+!database/backups/.gitkeep
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Âm thanh tải về (chỉ dùng cá nhân, không đưa lên git)
+storage/audio/**
+!storage/audio/.gitkeep

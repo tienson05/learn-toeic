@@ -1,0 +1,101 @@
+# learn-toeic-with-ts
+
+Web app ôn thi TOEIC L&R: từ vựng với **ôn tập ngắt quãng** (1 ngày – 1 tuần – 1 tháng…),
+sổ lỗi sai, bẫy Listening/Reading, ngữ pháp, lộ trình học, điểm đề thi.
+Nhiều người có thể đăng ký, nhưng **mỗi tài khoản là một không gian riêng** – không chia sẻ dữ liệu với nhau.
+Node.js + TypeScript + PostgreSQL.
+
+> Trạng thái: mới có cấu trúc thư mục và tài liệu thiết kế, chưa có code.
+
+## Tài liệu
+
+- [docs/features.md](docs/features.md) – chức năng, nguyên tắc tách riêng từng tài khoản, phác thảo bảng dữ liệu, lộ trình phát triển
+- [docs/spaced-repetition.md](docs/spaced-repetition.md) – thuật toán ôn tập ngắt quãng, các kiểu thẻ
+- [docs/vocabulary.md](docs/vocabulary.md) – hồ sơ từ (câu tự đặt, cụm từ, trái nghĩa…), prompt ChatGPT
+- [docs/ideas.md](docs/ideas.md) – ý tưởng tính năng nâng cao, có mức ưu tiên
+
+## Công nghệ
+
+| Mục đích | Thư viện |
+|---|---|
+| Web server | express 5, helmet |
+| PostgreSQL | pg; session lưu trong DB bằng express-session + connect-pg-simple (bảng `user_sessions`) |
+| Mật khẩu | argon2 |
+| Kiểm tra dữ liệu nhập | zod |
+| Đọc trang Cambridge (phát âm) | cheerio (+ fetch có sẵn của Node) |
+| Biến môi trường | dotenv |
+| Dev | TypeScript 7, tsx (chạy TS + tự reload), vitest (test), prettier |
+
+| Lệnh | Tác dụng |
+|---|---|
+| `npm run dev` | Chạy server, tự khởi động lại khi sửa code (`src/server.ts`) |
+| `npm run build` / `npm start` | Biên dịch sang `dist/` rồi chạy bản đã biên dịch |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript |
+| `npm test` | Chạy test (vitest) |
+| `npm run format` | Định dạng code bằng prettier |
+
+## Tạo database (PostgreSQL 15+)
+
+Chạy lần lượt (thay `postgres` bằng user của bạn):
+
+```powershell
+psql -U postgres -f database/migrations/000_create_database.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/001_init.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/002_views_functions.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_templates.sql
+```
+
+| File | Nội dung |
+|---|---|
+| `migrations/000_create_database.sql` | Tạo database `learn_toeic` (UTF-8) |
+| `migrations/001_init.sql` | 29 bảng: tài khoản, session, từ vựng (câu, cụm từ, quan hệ, tag), paraphrase, lộ trình, lỗi sai, listening, bẫy, ngữ pháp, tốc độ, đề thi, thẻ ôn, lịch sử ôn, bảng mẫu |
+| `migrations/002_views_functions.sql` | Trigger khởi tạo không gian riêng khi tạo tài khoản, hàm bắt đầu lộ trình từ mẫu, các VIEW thống kê |
+| `seeds/system/001_templates.sql` | Dữ liệu mẫu: 42 bẫy L/R, 15 chủ điểm ngữ pháp, 20 paraphrase, lộ trình 45 ngày |
+| `queries/review_queue.sql` | Hàng ôn hôm nay (`$1` = user_id) |
+| `queries/dashboard.sql` | Số liệu trang chủ (`$1` = user_id) |
+
+## Cấu trúc thư mục
+
+```
+learn-toeic-with-ts/
+├── database/                 # Mọi thứ liên quan đến PostgreSQL (file .sql)
+│   ├── migrations/           # Tạo/sửa bảng, đánh số thứ tự: 001_init.sql, 002_...sql
+│   ├── seeds/
+│   │   ├── system/           # Dữ liệu mẫu (bẫy, ngữ pháp, lộ trình 45 ngày) – chép vào mỗi tài khoản mới
+│   │   └── dev/              # Dữ liệu thử khi phát triển (tài khoản test, từ mẫu)
+│   ├── queries/              # VIEW / truy vấn thống kê (thẻ cần ôn hôm nay, lỗi theo Part…)
+│   └── backups/              # File pg_dump (không đưa lên git)
+├── src/                      # Mã nguồn TypeScript (backend)
+│   ├── config/               # Đọc biến môi trường (.env)
+│   ├── db/                   # Kết nối PostgreSQL (pool), chạy migration
+│   ├── middlewares/          # Kiểm tra đăng nhập, xử lý lỗi, validate dữ liệu
+│   ├── utils/                # Hàm dùng chung (ngày theo múi giờ…)
+│   ├── types/                # Kiểu dữ liệu dùng chung
+│   └── modules/              # Mỗi chức năng 1 thư mục (routes / controller / service / repository)
+│       ├── auth/             # Đăng ký (kèm chép dữ liệu mẫu), đăng nhập, session
+│       ├── users/            # Hồ sơ & cài đặt (múi giờ, ngày thi, thang khoảng lặp…)
+│       ├── decks/            # Bộ từ vựng để tự phân nhóm (không chia sẻ)
+│       ├── vocabulary/       # Từ vựng, paraphrase
+│       ├── pronunciation/    # Lấy phát âm UK/US + IPA từ Cambridge, lưu mp3 local
+│       ├── reviews/          # Ôn tập ngắt quãng: hàng ôn hôm nay, chấm điểm, lịch sử
+│       ├── mistakes/         # Sổ lỗi sai
+│       ├── listening/        # Nghe không ra, chép chính tả, shadowing
+│       ├── traps/            # Bẫy L & R: bảng tra cứu + lần dính bẫy
+│       ├── grammar/          # Chủ điểm ngữ pháp + mức nắm vững
+│       ├── reading-speed/    # Tốc độ làm Part 5–7
+│       ├── study-plans/      # Lộ trình N ngày, nhật ký từng buổi
+│       ├── exams/            # Điểm đề thi thử
+│       └── dashboard/        # Trang chủ, thống kê tổng hợp
+├── storage/
+│   └── audio/                # File mp3 phát âm đã tải (uk/, us/) – không đưa lên git
+├── public/                   # Giao diện tĩnh: css, js, images
+├── scripts/                  # Script tiện ích: import từ Excel, backup DB…
+├── tests/
+│   ├── unit/
+│   └── integration/
+├── docs/                     # Tài liệu thiết kế
+├── .env.example              # Mẫu biến môi trường (copy thành .env)
+└── .gitignore
+```
+
+Các file `.gitkeep` chỉ để giữ thư mục rỗng khi dùng git; xóa đi khi thư mục đã có file thật.
