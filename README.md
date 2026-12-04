@@ -70,6 +70,20 @@ Mọi API dưới đây cần đăng nhập và chỉ thấy dữ liệu của c
 
 Phát âm: xem [docs/vocabulary.md §5](docs/vocabulary.md#5-phát-âm-âm-thanh).
 
+## Ôn tập ngắt quãng
+
+Trang `/review` (thẻ lật + thẻ gõ chữ, phím `Space` / `1`–`4` / `R`), thống kê ở trang chủ, lịch ôn từng thẻ ở `/word`,
+cài đặt khoảng lặp ở `/settings`. Cách tính lịch: [docs/spaced-repetition.md](docs/spaced-repetition.md).
+
+| API | Mô tả |
+|---|---|
+| `GET /api/reviews/today` | Hàng ôn hôm nay (thẻ đến hạn + thẻ mới trong giới hạn); tự tạo thẻ cho từ mới |
+| `GET /api/reviews/summary` | Số thẻ cần ôn / mới / đã ôn hôm nay, từ cứng đầu, lịch 7 ngày tới, số ngày đã học |
+| `POST /api/reviews/:cardId` | Chấm thẻ `{ rating: again\|hard\|good\|easy, responseMs?, answerText? }` |
+| `GET /api/words/:id/cards` | Các thẻ của 1 từ (bậc, ngày ôn lại, số lần ôn / quên) |
+| `PATCH /api/cards/:id` | `{ suspended: true\|false }` tạm dừng / bật lại · `{ reset: true }` học lại từ đầu |
+| `GET / PATCH /api/settings` | Khoảng lặp, số thẻ mới/ngày, tối đa thẻ ôn/ngày, ngưỡng "cứng đầu", kiểu thẻ, giọng, múi giờ, tự phát âm |
+
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):

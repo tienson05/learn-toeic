@@ -51,6 +51,42 @@ if (user) {
     toast((await copyText($('bookmarklet-code').value)) ? 'Đã copy' : 'Không copy được', 'ok');
   });
 
+  // ---------- Ôn tập ngắt quãng ----------
+  const form = $('srs-form');
+  const f = (name) => form.elements.namedItem(name);
+  const fill = (s) => {
+    f('srsIntervals').value = s.srsIntervals.join(', ');
+    for (const k of ['newCardsPerDay', 'maxReviewsPerDay', 'leechThreshold', 'preferredAccent', 'timezone']) f(k).value = s[k];
+    f('autoPlayAudio').checked = s.autoPlayAudio;
+    for (const box of form.querySelectorAll('input[name="kind"]')) box.checked = s.enabledCardKinds.includes(box.value);
+  };
+  for (const b of form.querySelectorAll('[data-preset]')) {
+    b.addEventListener('click', () => (f('srsIntervals').value = b.dataset.preset.split(',').join(', ')));
+  }
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const intervals = f('srsIntervals').value.split(/[,;s]+/).filter(Boolean).map(Number);
+    if (intervals.some((n) => !Number.isInteger(n))) return toast('Khoảng lặp chỉ gồm số nguyên, cách nhau bằng dấu phẩy', 'error');
+    const res = await api('/api/settings', {
+      method: 'PATCH',
+      body: {
+        srsIntervals: intervals,
+        newCardsPerDay: Number(f('newCardsPerDay').value),
+        maxReviewsPerDay: Number(f('maxReviewsPerDay').value),
+        leechThreshold: Number(f('leechThreshold').value),
+        enabledCardKinds: [...form.querySelectorAll('input[name="kind"]:checked')].map((b) => b.value),
+        preferredAccent: f('preferredAccent').value,
+        timezone: f('timezone').value.trim(),
+        autoPlayAudio: f('autoPlayAudio').checked,
+      },
+    });
+    if (!res.ok) return toast(res.data?.error ?? 'Không lưu được', 'error');
+    fill(res.data.settings);
+    toast('Đã lưu cài đặt ôn tập');
+  });
+  const settingsRes = await api('/api/settings');
+  if (settingsRes.ok) fill(settingsRes.data.settings);
+
   const { data } = await api('/api/pronunciation/token');
   setStatus(Boolean(data?.hasToken));
 }

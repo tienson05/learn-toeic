@@ -467,6 +467,42 @@ async function init() {
     );
   }
 
+  // ---------- Lịch ôn tập của từ ----------
+  const CARD_KIND = { recognize: 'Anh → Việt', cloze: 'Điền vào câu', type_meaning: 'Việt → Anh' };
+  const vnDate = (d) => d.split('-').reverse().join('/');
+
+  async function renderCards() {
+    const res = await api(`/api/words/${wordId}/cards`);
+    if (!res.ok) return;
+    $('sec-cards').hidden = false;
+    const list = $('card-list');
+    if (!res.data.cards.length) {
+      list.replaceChildren(el('li', { class: 'muted small', text: 'Chưa có thẻ ôn.' }));
+      return;
+    }
+    list.replaceChildren(
+      ...res.data.cards.map((c) =>
+        el('li', {}, [
+          el('b', { text: CARD_KIND[c.kind] ?? c.kind }),
+          el('span', {
+            class: 'grow muted small',
+            text: c.isNew ? 'Mới – chưa học' : `Bậc ${c.step} · ôn lại ${vnDate(c.dueDate)} · đã ôn ${c.reps} lần${c.lapses ? ` · quên ${c.lapses} lần` : ''}`,
+          }),
+          c.isLeech && el('span', { class: 'badge badge-warn', text: 'Từ cứng đầu' }),
+          c.suspended && el('span', { class: 'badge', text: 'Tạm dừng' }),
+          linkBtn(c.suspended ? 'Bật lại' : 'Tạm dừng', async () => {
+            if ((await call('PATCH', `/api/cards/${c.id}`, { suspended: !c.suspended })).ok) renderCards();
+          }),
+          !c.isNew &&
+            linkBtn('Học lại từ đầu', async () => {
+              if (!confirm('Đưa thẻ này về thẻ mới (mất tiến độ ôn của thẻ)?')) return;
+              if ((await call('PATCH', `/api/cards/${c.id}`, { reset: true })).ok) renderCards();
+            }, 'danger'),
+        ]),
+      ),
+    );
+  }
+
   /** Cập nhật riêng phần phát âm (không vẽ lại câu / cụm đang sửa dở). */
   async function refreshAudio() {
     const res = await api(`/api/words/${wordId}`);
@@ -675,6 +711,7 @@ async function init() {
       return;
     }
     fillForm(res.data.word);
+    renderCards();
     // Từ vừa thêm: server đang lấy phát âm chạy nền → hỏi lại vài lần
     for (let i = 0; i < 5 && word.audioStatus === 'pending'; i++) {
       await new Promise((r) => setTimeout(r, 2000));
