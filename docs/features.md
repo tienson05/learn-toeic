@@ -29,8 +29,8 @@ Không giới hạn ở lộ trình 45 ngày.
 | `pronunciation` | Lấy phát âm UK/US + IPA từ Cambridge, lưu mp3 vào `storage/audio/`; dự phòng giọng trình duyệt (xem `vocabulary.md` mục 5) | – |
 | `reviews` | Ôn tập ngắt quãng: hàng ôn hôm nay, chấm Quên/Khó/Nhớ/Dễ, lịch sử ôn (xem `spaced-repetition.md`) | Cột "Ngày ôn tiếp" |
 | `mistakes` | Sổ lỗi sai: Part, loại lỗi, vì sao sai, bài học; câu sai có thể thành thẻ ôn | 02 – Sổ lỗi sai |
-| `listening` | Chỗ nghe không ra, nhật ký chép chính tả & shadowing | 03 – Listening |
-| `traps` | Bảng tra bẫy L & R (từ mẫu + tự thêm), ghi lần dính bẫy | 03, 04 – Bẫy |
+| ~~`listening`~~ | Đã bỏ: chỗ nghe không ra / dính bẫy ghi vào **Sổ lỗi sai** (loại lỗi, chủ điểm, vì sao sai) | 03 – Listening |
+| ~~`traps`~~ | Đã bỏ: dính bẫy ghi vào **Sổ lỗi sai**. Bảng `traps`, `listening_notes` vẫn còn trong DB nhưng app không dùng | 03, 04 – Bẫy |
 | `grammar` | Chủ điểm ngữ pháp + mức nắm vững | 04 – Chủ điểm |
 | `reading-speed` | Bấm giờ Part 5–7: giây/câu, % đúng, đạt mục tiêu | 04 – Tốc độ |
 | `study-plans` | Lộ trình N ngày (từ mẫu hoặc tự tạo), ngày bắt đầu, nhật ký từng buổi | 05 – Lịch 45 buổi |
@@ -92,6 +92,6 @@ mà tính khi truy vấn hoặc bằng VIEW trong `database/queries/`.
 
 1. **v0.1**: auth, users; vocabulary (hồ sơ từ đầy đủ + copy/dán prompt ChatGPT + thêm nhanh);
    reviews (thẻ Anh → Việt và điền vào câu, phím tắt, từ cứng đầu); mistakes (kèm thẻ ôn); dashboard; nhập từ Excel.
-2. **v0.2**: listening, traps, grammar, reading-speed, study-plans (lộ trình 45 ngày mẫu), exams;
+2. **v0.2**: grammar, reading-speed, study-plans (lộ trình 45 ngày mẫu), exams;
    thẻ nghe → viết, chọn từ loại, Việt → Anh; viết câu khi ôn; phát âm; đọc có tô sáng từ; thống kê & heatmap.
 3. Sau này: các ý tưởng ⭐ trong `ideas.md` (PWA offline, nhắc nhở, API key AI, FSRS…).

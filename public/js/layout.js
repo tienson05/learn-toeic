@@ -15,8 +15,6 @@ export const NAV = [
     items: [
       { href: '/vocabulary', label: 'Từ vựng', icon: '📚' },
       { href: '/mistakes', label: 'Sổ lỗi sai', icon: '📝' },
-      { href: '/listening', label: 'Listening', icon: '🎧' },
-      { href: '/traps', label: 'Bẫy', icon: '⚠️' },
       { href: '/grammar', label: 'Ngữ pháp & Reading', icon: '📖' },
     ],
   },

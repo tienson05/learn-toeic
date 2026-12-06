@@ -1,7 +1,7 @@
 # learn-toeic-with-ts
 
 Web app ôn thi TOEIC L&R: từ vựng với **ôn tập ngắt quãng** (1 ngày – 1 tuần – 1 tháng…),
-sổ lỗi sai, bẫy Listening/Reading, ngữ pháp, lộ trình học, điểm đề thi.
+sổ lỗi sai (gồm cả chỗ nghe không ra và bẫy L/R), ngữ pháp, lộ trình học, điểm đề thi.
 Nhiều người có thể đăng ký, nhưng **mỗi tài khoản là một không gian riêng** – không chia sẻ dữ liệu với nhau.
 Node.js + TypeScript + PostgreSQL.
 
@@ -177,8 +177,6 @@ learn-toeic-with-ts/
 │       ├── pronunciation/    # Phát âm UK/US + IPA: Wiktionary tự động, Cambridge qua bookmarklet; lưu mp3 local
 │       ├── reviews/          # Ôn tập ngắt quãng: hàng ôn hôm nay, chấm điểm, lịch sử
 │       ├── mistakes/         # Sổ lỗi sai
-│       ├── listening/        # Nghe không ra, chép chính tả, shadowing
-│       ├── traps/            # Bẫy L & R: bảng tra cứu + lần dính bẫy
 │       ├── grammar/          # Chủ điểm ngữ pháp + mức nắm vững
 │       ├── reading-speed/    # Tốc độ làm Part 5–7
 │       ├── study-plans/      # Lộ trình N ngày, nhật ký từng buổi
