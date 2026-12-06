@@ -3,17 +3,134 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ngữ pháp & Reading – Learn TOEIC</title>
+    <title>Ngữ pháp &amp; Reading – Learn TOEIC</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/grammar/grammar.js"></script>
   </head>
-  <body class="app" data-title="Ngữ pháp & Reading">
+  <body class="app" data-title="Ngữ pháp &amp; Reading">
     <div id="page" hidden>
-      <section class="panel">
-        <h2>Ngữ pháp & Reading</h2>
-        <p class="muted">Chủ điểm ngữ pháp, mức nắm vững và theo dõi tốc độ làm Part 5–7.</p>
-        <p class="muted"><em>Chức năng đang được xây dựng.</em></p>
-      </section>
+      <nav class="tabs" role="tablist" aria-label="Ngữ pháp &amp; Reading">
+        <button type="button" class="tab" role="tab" data-tab="grammar">📘 Chủ điểm ngữ pháp</button>
+        <button type="button" class="tab" role="tab" data-tab="speed">⏱️ Tốc độ Reading</button>
+      </nav>
+
+      <!-- ===== Chủ điểm ngữ pháp ===== -->
+      <div data-panel="grammar">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Chủ điểm ngữ pháp</h2>
+            <button type="button" id="btn-add-topic" class="btn btn-ghost btn-sm">＋ Thêm chủ điểm</button>
+          </div>
+          <div id="g-overview" class="stats"></div>
+          <div id="g-today" class="hint"></div>
+          <div class="filters">
+            <input id="g-q" type="search" placeholder="Tìm chủ điểm, quy tắc, dấu hiệu…" aria-label="Tìm chủ điểm" />
+            <select id="g-mastery" aria-label="Mức nắm vững">
+              <option value="">Mọi mức</option>
+              <option value="not_started">Chưa học</option>
+              <option value="vague">Mơ hồ</option>
+              <option value="ok">Tạm ổn</option>
+              <option value="solid">Vững</option>
+            </select>
+            <label class="check"><input type="checkbox" id="g-due" /> Chỉ chủ điểm cần ôn</label>
+          </div>
+        </section>
+
+        <form id="topic-form" class="panel" autocomplete="off" novalidate hidden>
+          <div class="panel-head">
+            <h2 id="topic-form-title">Thêm chủ điểm</h2>
+            <button type="button" id="topic-cancel" class="btn btn-ghost btn-sm">Đóng</button>
+          </div>
+          <div class="grid grid-4">
+            <label class="field span-2">Chủ điểm *<input name="title" maxlength="200" required placeholder="vd: Đảo ngữ" /></label>
+            <label class="field">Buổi (theo lộ trình)<input type="number" name="suggestedDay" min="1" max="365" /></label>
+            <span></span>
+            <label class="field span-2">Quy tắc chính<textarea name="rules" rows="3" maxlength="4000"></textarea></label>
+            <label class="field span-2">Dấu hiệu nhận biết (Part 5)<textarea name="signals" rows="3" maxlength="2000"></textarea></label>
+            <label class="field span-2">Ví dụ<textarea name="example" rows="2" maxlength="2000"></textarea></label>
+            <label class="field span-2">Lỗi mình hay mắc<textarea name="commonMistake" rows="2" maxlength="2000"></textarea></label>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-auto" type="submit" id="topic-save">Lưu chủ điểm</button>
+            <button type="button" id="topic-delete" class="btn btn-danger btn-sm push-right" hidden>Xóa chủ điểm</button>
+          </div>
+        </form>
+
+        <section class="topic-list" id="topics"></section>
+        <p id="topics-empty" class="empty" hidden>Không có chủ điểm nào khớp bộ lọc.</p>
+      </div>
+
+      <!-- ===== Tốc độ Reading ===== -->
+      <div data-panel="speed" hidden>
+        <form id="speed-form" class="panel" autocomplete="off" novalidate>
+          <div class="panel-head">
+            <h2 id="speed-form-title">Bấm giờ Part 5–7</h2>
+            <button type="button" id="speed-cancel" class="btn btn-ghost btn-sm" hidden>Hủy sửa</button>
+          </div>
+          <p class="muted small form-intro">
+            Mục tiêu: Part 5 ≈ 20–25 giây/câu (30 câu ≈ 12 phút) · Part 6 ≈ 8 phút / 16 câu · Part 7 ≈ 55 phút / 54 câu.
+            Không bỏ trống câu nào – sai không bị trừ điểm.
+          </p>
+          <div class="stopwatch" id="stopwatch">
+            <span class="stopwatch-time" id="sw-time">00:00</span>
+            <button type="button" class="btn btn-auto" id="sw-toggle">▶ Bắt đầu bấm giờ</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="sw-reset" hidden>Đặt lại</button>
+            <span class="muted small" id="sw-hint"></span>
+          </div>
+          <div class="grid grid-4">
+            <fieldset class="field part-pick">
+              <legend>Part *</legend>
+              <label class="check"><input type="checkbox" name="part" value="5" checked /> 5</label>
+              <label class="check"><input type="checkbox" name="part" value="6" /> 6</label>
+              <label class="check"><input type="checkbox" name="part" value="7" /> 7</label>
+            </fieldset>
+            <label class="field">Số câu *<input type="number" name="questions" min="1" max="200" value="30" /></label>
+            <label class="field">Mục tiêu (phút)<input type="number" name="targetMinutes" min="0.5" max="999" step="0.5" /></label>
+            <label class="field">Thực tế (phút hoặc mm:ss)<input name="actualMinutes" inputmode="decimal" placeholder="vd 14 hoặc 13:40" /></label>
+            <label class="field">Số câu đúng<input type="number" name="correct" min="0" max="200" /></label>
+            <label class="field">Ngày<input type="date" name="logDate" /></label>
+            <label class="field">Buổi<input type="number" name="sessionNo" min="1" max="365" title="Tự điền buổi hôm nay của lộ trình" /></label>
+            <label class="field">Nguồn (đề / sách)<input name="source" list="speed-sources" maxlength="200" placeholder="vd: ETS 2024 Test 1" /></label>
+            <label class="field span-3">Ghi chú<input name="note" maxlength="2000" placeholder="vd: chậm ở câu từ vựng" /></label>
+          </div>
+          <datalist id="speed-sources"></datalist>
+          <div class="form-actions">
+            <button class="btn btn-auto" type="submit" id="speed-save">Lưu lần bấm giờ</button>
+            <span class="small" id="speed-preview"></span>
+            <button type="button" id="speed-delete" class="btn btn-danger btn-sm push-right" hidden>Xóa</button>
+          </div>
+        </form>
+
+        <section class="panel">
+          <h2>Theo từng Part</h2>
+          <p class="muted small">Chỉ tính các lần bấm giờ riêng 1 Part. Giây/câu = trung bình 5 lần gần nhất.</p>
+          <div id="part-stats" class="part-stats"></div>
+        </section>
+
+        <section class="panel">
+          <h2>Nhật ký bấm giờ</h2>
+          <div class="table-wrap">
+            <table class="table speed-table">
+              <thead>
+                <tr>
+                  <th>Ngày</th>
+                  <th class="num hide-sm">Buổi</th>
+                  <th class="hide-sm">Nguồn</th>
+                  <th>Part</th>
+                  <th class="num hide-sm">Câu</th>
+                  <th class="num hide-sm" title="Mục tiêu / thực tế (phút)">Phút</th>
+                  <th class="num" title="Giây mỗi câu">Giây/câu</th>
+                  <th class="num">% đúng</th>
+                  <th>Đạt?</th>
+                  <th class="hide-sm">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody id="speed-rows"></tbody>
+            </table>
+          </div>
+          <p id="speed-empty" class="muted small" hidden>Chưa có lần bấm giờ nào.</p>
+        </section>
+      </div>
     </div>
   </body>
 </html>

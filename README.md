@@ -15,6 +15,7 @@ Node.js + TypeScript + PostgreSQL.
 - [docs/mistakes.md](docs/mistakes.md) – sổ lỗi sai: ghi câu sai, thẻ "làm lại", thống kê, 3 điểm yếu
 - [docs/plan.md](docs/plan.md) – lộ trình N buổi: nhật ký từng buổi, tổng kết, đếm ngược ngày thi
 - [docs/exams.md](docs/exams.md) – điểm đề thi: tổng, tăng/giảm, còn thiếu so với mục tiêu, biểu đồ
+- [docs/grammar-reading.md](docs/grammar-reading.md) – chủ điểm ngữ pháp (mức nắm vững, ngày ôn lại) và bấm giờ Part 5–7
 - [docs/ideas.md](docs/ideas.md) – ý tưởng tính năng nâng cao, có mức ưu tiên
 
 ## Công nghệ
@@ -126,6 +127,20 @@ Chi tiết: [docs/exams.md](docs/exams.md).
 | `GET /api/exams` | Bảng điểm + tổng kết (chẩn đoán, gần nhất, cao nhất, còn thiếu) + buổi làm đề của lộ trình |
 | `POST /api/exams` | `{ name, examDate?, isFullTest?, lCorrect?, rCorrect?, lScore?, rScore?, weakestPart?, note? }` |
 | `GET / PATCH / DELETE /api/exams/:id` | Xem / sửa / xóa |
+
+## Ngữ pháp & Reading
+
+Trang `/grammar` thay file 04: tab **Chủ điểm ngữ pháp** (quy tắc, dấu hiệu, ví dụ, số câu luyện / đúng, mức nắm vững,
+ngày ôn lại) và tab **Tốc độ Reading** (đồng hồ bấm giờ, tự tính giây/câu, % đúng, đạt mục tiêu; thống kê theo Part).
+Chi tiết: [docs/grammar-reading.md](docs/grammar-reading.md).
+
+| API | Mô tả |
+|---|---|
+| `GET / POST /api/grammar-topics` | Danh sách + tổng kết / thêm chủ điểm |
+| `PATCH / DELETE /api/grammar-topics/:id` | Sửa nội dung, mức nắm vững, ngày ôn lại / xóa |
+| `POST /api/grammar-topics/:id/practice` | `{ questions, correct }` – cộng 1 lần luyện |
+| `GET / POST /api/speed-logs` | Nhật ký bấm giờ + thống kê theo Part / ghi 1 lần bấm giờ |
+| `PATCH / DELETE /api/speed-logs/:id` | Sửa / xóa |
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):
@@ -137,6 +152,7 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/002_vi
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/003_username_auth.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/004_pronunciation.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/005_mistakes.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/006_reading_speed.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_templates.sql
 ```
 
@@ -148,6 +164,7 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_
 | `migrations/003_username_auth.sql` | Đăng nhập bằng tên tài khoản (duy nhất) thay cho email |
 | `migrations/004_pronunciation.sql` | Nguồn phát âm của từ (Wiktionary / Cambridge), mã bí mật cho bookmarklet |
 | `migrations/005_mistakes.sql` | Sổ lỗi sai: cột Buổi, Ghi chú, bật/tắt làm lại câu sai |
+| `migrations/006_reading_speed.sql` | Tốc độ Reading: cột Buổi, thời gian lưu 2 chữ số thập phân |
 | `seeds/system/001_templates.sql` | Dữ liệu mẫu: 42 bẫy L/R, 15 chủ điểm ngữ pháp, 20 paraphrase, lộ trình 45 ngày |
 | `queries/review_queue.sql` | Hàng ôn hôm nay (`$1` = user_id) |
 | `queries/dashboard.sql` | Số liệu trang chủ (`$1` = user_id) |

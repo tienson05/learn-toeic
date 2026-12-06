@@ -7,6 +7,8 @@ import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { decksRouter } from './modules/decks/decks.routes.js';
 import { examsRouter } from './modules/exams/exams.routes.js';
+import { grammarRouter } from './modules/grammar/grammar.routes.js';
+import { speedRouter } from './modules/reading-speed/speed.routes.js';
 import { mistakesRouter } from './modules/mistakes/mistakes.routes.js';
 import { plansRouter } from './modules/study-plans/plans.routes.js';
 import { cambridgeImportRouter, pronunciationRouter } from './modules/pronunciation/pronunciation.routes.js';
@@ -47,6 +49,8 @@ export function createApp() {
   app.use('/api', mistakesRouter);
   app.use('/api', plansRouter);
   app.use('/api', examsRouter);
+  app.use('/api', grammarRouter);
+  app.use('/api', speedRouter);
   app.use('/api', vocabularyRouter);
 
   app.use(notFound);
