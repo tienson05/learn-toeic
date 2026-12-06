@@ -613,3 +613,62 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 0.8
   .push-right { margin-left: 0; }
   .form-actions { flex-wrap: wrap; }
 }
+
+/* ---------- Lộ trình ---------- */
+.template-list { display: flex; flex-direction: column; gap: 8px; }
+.template-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; }
+.template-option:has(input:checked) { border-color: var(--primary); background: #f5f9ff; }
+.template-option p { margin: 4px 0 0; }
+.template-option + .template-option, .template-list + .template-option { margin-top: 8px; }
+.start-fields { margin-top: 14px; }
+.plan-head { align-items: flex-start; flex-wrap: wrap; }
+.plan-head p { margin: 4px 0 0; }
+.plan-actions { margin-top: 0; }
+.plan-progress { margin: 4px 0 6px; }
+.stat-primary { background: #eff8ff; }
+.stat-primary .stat-value { color: #175cd3; }
+.warn-text { color: #b54708; }
+.plan-settings { margin-top: 10px; }
+.plan-settings summary { cursor: pointer; color: var(--muted); }
+.plan-settings form { margin-top: 12px; }
+.stage-line { margin: -6px 0 10px; }
+.day-tasks { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.task { display: flex; gap: 10px; align-items: baseline; background: #f8fafc; border-radius: 8px; padding: 10px 12px; }
+.task-label { flex: 0 0 110px; font-weight: 600; font-size: 0.9rem; }
+.routine { margin: 6px 0 4px; }
+.routine summary { cursor: pointer; color: var(--muted); }
+.routine ol { margin: 8px 0 0; padding-left: 22px; font-size: 0.9rem; }
+.routine li { padding: 2px 0; }
+.day-editor { display: flex; flex-direction: column; gap: 12px; }
+.status-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.status-btn { font: inherit; font-size: 0.92rem; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
+.status-btn:hover { background: #f2f4f7; }
+.status-btn.active[data-value='done'] { background: #ecfdf3; border-color: #067647; color: #067647; font-weight: 600; }
+.status-btn.active[data-value='partial'] { background: #fffaeb; border-color: #b54708; color: #b54708; font-weight: 600; }
+.status-btn.active[data-value='moved'] { background: #eff8ff; border-color: #175cd3; color: #175cd3; font-weight: 600; }
+.status-btn.active[data-value='skipped'] { background: var(--danger-bg); border-color: var(--danger); color: var(--danger); font-weight: 600; }
+.grid-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.edit-content summary { cursor: pointer; color: var(--muted); }
+.edit-content .grid { margin-top: 10px; }
+.day-editor .form-actions { margin-top: 0; }
+.days-table td { font-size: 0.9rem; }
+.days-table .num { text-align: right; }
+.days-table .task-cell { min-width: 160px; }
+.days-table tr.stage-row td { background: #f2f4f7; font-weight: 700; font-size: 0.82rem; color: #344054; padding: 6px 10px; }
+.days-table tr.today td { background: #fffaeb; }
+.days-table tr.overdue td:first-child { box-shadow: inset 3px 0 0 #f79009; }
+.days-table tr.open td { background: #eff8ff; }
+.days-table tr.editor-row td { background: #fcfcfd; padding: 14px 16px 18px; border-bottom: 2px solid #b2ccff; }
+.days-table tr.editor-row h3 { margin: 0 0 10px; font-size: 1rem; }
+.days-table .badge { margin-left: 0; white-space: nowrap; }
+.days-table td .badge-own { margin-left: 6px; }
+
+/* Trang chủ: lộ trình hôm nay */
+.home-plan .day-tasks { margin-top: 10px; }
+.home-plan h2 { font-size: 1.1rem; }
+
+@media (max-width: 700px) {
+  .grid-6 { grid-template-columns: 1fr 1fr; }
+  .task { flex-direction: column; gap: 2px; }
+  .task-label { flex: none; }
+}

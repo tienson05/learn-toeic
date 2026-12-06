@@ -234,7 +234,7 @@ export async function getStats(userId: number) {
 
 /** Gợi ý cho form: loại lỗi, nguồn, chủ điểm đã dùng; câu vừa ghi gần nhất (để điền sẵn ngày / buổi / nguồn / Part). */
 export async function getOptions(userId: number) {
-  const [types, sources, topics, last, today] = await Promise.all([
+  const [types, sources, topics, last, today, planDay] = await Promise.all([
     pool.query<{ t: string }>(`SELECT DISTINCT error_type AS t FROM mistakes WHERE user_id = $1 ORDER BY 1`, [userId]),
     pool.query<{ s: string }>(
       `SELECT source AS s FROM mistakes WHERE user_id = $1 AND nullif(trim(source), '') IS NOT NULL
@@ -252,6 +252,14 @@ export async function getOptions(userId: number) {
       [userId],
     ),
     pool.query<{ today: string }>(`SELECT user_today($1)::text AS today`, [userId]),
+    // Buổi hôm nay của lộ trình đang chạy → điền sẵn cột "Buổi"
+    pool.query<{ n: number }>(
+      `SELECT user_today($1) - start_date + 1 AS n FROM study_plans
+        WHERE user_id = $1 AND status = 'active' AND start_date IS NOT NULL
+          AND user_today($1) - start_date + 1 BETWEEN 1 AND total_days
+        ORDER BY start_date DESC, id DESC LIMIT 1`,
+      [userId],
+    ),
   ]);
   const custom = types.rows.map((r) => r.t).filter((t) => !(ERROR_TYPES as readonly string[]).includes(t));
   return {
@@ -261,6 +269,7 @@ export async function getOptions(userId: number) {
     sources: sources.rows.map((r) => r.s),
     topics: topics.rows.map((r) => r.t),
     last: last.rows[0] ?? null,
+    planDay: planDay.rows[0]?.n ?? null,
   };
 }
 

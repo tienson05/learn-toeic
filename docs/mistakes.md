@@ -15,7 +15,7 @@ Nội dung câu, Vì sao sai, Bài học, Ghi chú. "Kỹ năng" tự tính (Par
 
 - Bắt buộc: **Part** và **Loại lỗi**. Loại lỗi chọn từ 10 loại gợi ý (giống sheet Danh_muc) hoặc "Khác…" để tự gõ.
 - Ghi nhiều câu liền: sau khi lưu, **Ngày, Buổi, Nguồn, Part được giữ lại**, con trỏ nhảy về "Câu số".
-  Mở trang lần đầu trong ngày → tự điền theo câu ghi gần nhất hôm nay.
+  Mở trang lần đầu trong ngày → tự điền theo câu ghi gần nhất hôm nay; nếu chưa có thì ô **Buổi** lấy số buổi hôm nay của [lộ trình](plan.md) đang học.
 - Phím tắt: `N` tới form, `/` tới ô tìm, `Ctrl + Enter` lưu.
 - Có từ mới trong câu → link "Thêm vào Từ vựng" (mở tab mới).
 

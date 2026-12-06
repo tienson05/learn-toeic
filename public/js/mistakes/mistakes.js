@@ -39,7 +39,7 @@ const formatShort = (iso) => (iso ? iso.split('-').reverse().slice(0, 2).join('/
 if (user) {
   const form = $('mistake-form');
   const filters = { q: $('f-q'), part: $('f-part'), skill: $('f-skill'), errorType: $('f-type'), status: $('f-status'), sort: $('f-sort') };
-  let options = { errorTypes: [], customErrorTypes: [], sources: [], topics: [], last: null, today: '' };
+  let options = { errorTypes: [], customErrorTypes: [], sources: [], topics: [], last: null, today: '', planDay: null };
   let editing = null; // câu đang sửa
   let stats = null;
   let statsStale = true;
@@ -118,8 +118,9 @@ if (user) {
     } else {
       form.mistakeDate.value = options.today;
       const last = options.last;
-      if (last && last.mistakeDate === options.today) {
-        form.sessionNo.value = last.sessionNo ?? '';
+      const sameDay = last && last.mistakeDate === options.today;
+      form.sessionNo.value = (sameDay ? last.sessionNo : null) ?? options.planDay ?? '';
+      if (sameDay) {
         form.source.value = last.source ?? '';
         form.toeicPart.value = last.toeicPart ?? '';
       }

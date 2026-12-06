@@ -13,6 +13,7 @@ Node.js + TypeScript + PostgreSQL.
 - [docs/spaced-repetition.md](docs/spaced-repetition.md) – thuật toán ôn tập ngắt quãng, các kiểu thẻ
 - [docs/vocabulary.md](docs/vocabulary.md) – hồ sơ từ (câu tự đặt, cụm từ, trái nghĩa…), prompt ChatGPT
 - [docs/mistakes.md](docs/mistakes.md) – sổ lỗi sai: ghi câu sai, thẻ "làm lại", thống kê, 3 điểm yếu
+- [docs/plan.md](docs/plan.md) – lộ trình N buổi: nhật ký từng buổi, tổng kết, đếm ngược ngày thi
 - [docs/ideas.md](docs/ideas.md) – ý tưởng tính năng nâng cao, có mức ưu tiên
 
 ## Công nghệ
@@ -96,8 +97,22 @@ Câu sai có nội dung thành thẻ "làm lại" trong trang Ôn tập. Chi ti�
 | `POST /api/mistakes` | Ghi câu sai `{ toeicPart, errorType, mistakeDate?, sessionNo?, source?, questionNo?, chosenAnswer?, correctAnswer?, topic?, content?, whyWrong?, lesson?, note?, review? }` |
 | `GET / PATCH / DELETE /api/mistakes/:id` | Chi tiết (kèm tình trạng + thẻ làm lại) / sửa / xóa |
 | `GET /api/mistakes/stats` | Loại lỗi × Part (xếp hạng, điểm yếu), L/R, tình trạng, giai đoạn, chủ điểm sai nhiều |
-| `GET /api/mistakes/options` | Gợi ý cho form: loại lỗi, nguồn, chủ điểm, câu ghi gần nhất |
+| `GET /api/mistakes/options` | Gợi ý cho form: loại lỗi, nguồn, chủ điểm, câu ghi gần nhất, buổi hôm nay của lộ trình |
 | `GET / POST /api/weak-points` · `PATCH / DELETE /api/weak-points/:id` | 3 điểm yếu nhất theo mốc |
+
+## Lộ trình
+
+Trang `/plan` thay file Tiến độ ôn thi: bắt đầu từ lộ trình mẫu 45 ngày hoặc tự tạo, ghi nhật ký từng buổi
+(✔ Xong · ◐ Một phần · ↷ Dời · ✘ Bỏ, số từ mới, L/R đúng/tổng, giờ học), tổng kết và đếm ngược ngày thi.
+Trang chủ hiện buổi hôm nay. Chi tiết: [docs/plan.md](docs/plan.md).
+
+| API | Mô tả |
+|---|---|
+| `GET /api/plan-templates` | Lộ trình mẫu |
+| `GET / POST /api/plans` | Danh sách / tạo `{ templateId, startDate?, title? }` hoặc `{ title, totalDays, startDate? }` |
+| `GET /api/plans/today` | Buổi hôm nay của lộ trình đang học, buổi chưa đánh dấu, ngày thi |
+| `GET / PATCH / DELETE /api/plans/:id` | Chi tiết kèm các buổi / sửa (tên, ngày bắt đầu, trạng thái) / xóa |
+| `PATCH /api/plan-days/:id` | Ghi nhật ký hoặc sửa nội dung 1 buổi |
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):

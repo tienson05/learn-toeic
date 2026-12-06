@@ -7,6 +7,7 @@ import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { decksRouter } from './modules/decks/decks.routes.js';
 import { mistakesRouter } from './modules/mistakes/mistakes.routes.js';
+import { plansRouter } from './modules/study-plans/plans.routes.js';
 import { cambridgeImportRouter, pronunciationRouter } from './modules/pronunciation/pronunciation.routes.js';
 import { reviewsRouter } from './modules/reviews/reviews.routes.js';
 import { settingsRouter } from './modules/settings/settings.routes.js';
@@ -43,6 +44,7 @@ export function createApp() {
   app.use('/api', pronunciationRouter);
   app.use('/api', reviewsRouter);
   app.use('/api', mistakesRouter);
+  app.use('/api', plansRouter);
   app.use('/api', vocabularyRouter);
 
   app.use(notFound);

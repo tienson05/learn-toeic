@@ -5,15 +5,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Lộ trình – Learn TOEIC</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/plan/plan.js"></script>
   </head>
   <body class="app" data-title="Lộ trình">
     <div id="page" hidden>
-      <section class="panel">
-        <h2>Lộ trình</h2>
-        <p class="muted">Lộ trình học theo ngày (mẫu 45 ngày hoặc tự tạo) và nhật ký từng buổi.</p>
-        <p class="muted"><em>Chức năng đang được xây dựng.</em></p>
-      </section>
+      <!-- Bắt đầu lộ trình mới -->
+      <form id="start-form" class="panel" autocomplete="off" novalidate hidden>
+        <div class="panel-head">
+          <h2>Bắt đầu lộ trình</h2>
+          <button type="button" id="start-cancel" class="btn btn-ghost btn-sm" hidden>Đóng</button>
+        </div>
+        <div id="templates" class="template-list"></div>
+        <label class="template-option">
+          <input type="radio" name="kind" value="custom" />
+          <span><b>Tự tạo lộ trình trống</b><span class="muted small"> – tự đặt số buổi, tự ghi nội dung từng buổi</span></span>
+        </label>
+        <div class="grid grid-4 start-fields">
+          <label class="field span-2">Tên lộ trình<input name="title" maxlength="200" placeholder="Để trống = giữ tên mẫu" /></label>
+          <label class="field" id="days-field" hidden>Số buổi<input type="number" name="totalDays" min="1" max="365" value="30" /></label>
+          <label class="field">Ngày bắt đầu (buổi 1)<input type="date" name="startDate" required /></label>
+        </div>
+        <div class="form-actions"><button class="btn btn-auto" type="submit">Bắt đầu</button></div>
+      </form>
+
+      <div id="plan-view" hidden>
+        <!-- Tổng quan -->
+        <section class="panel">
+          <div class="panel-head plan-head">
+            <div>
+              <h2 id="plan-title"></h2>
+              <p id="plan-range" class="muted small"></p>
+            </div>
+            <div class="row plan-actions">
+              <select id="plan-select" aria-label="Chọn lộ trình" hidden></select>
+              <button type="button" id="btn-new-plan" class="btn btn-ghost btn-sm">＋ Lộ trình mới</button>
+            </div>
+          </div>
+          <div id="overview" class="stats"></div>
+          <div class="progress plan-progress" aria-hidden="true"><div class="progress-bar" id="plan-progress"></div></div>
+          <div id="unmarked" class="hint"></div>
+          <details class="plan-settings">
+            <summary class="small">Ngày thi, mục tiêu, sửa lộ trình…</summary>
+            <form id="exam-form" class="grid grid-4" autocomplete="off" novalidate>
+              <label class="field">Ngày thi<input type="date" name="examDate" /></label>
+              <label class="field">Mục tiêu điểm (/990)<input type="number" name="targetScore" min="10" max="990" step="5" placeholder="vd 750" /></label>
+              <label class="field">Ngày bắt đầu lộ trình<input type="date" name="startDate" /></label>
+              <label class="field">Trạng thái
+                <select name="status">
+                  <option value="active">Đang học</option>
+                  <option value="paused">Tạm dừng</option>
+                  <option value="completed">Đã xong</option>
+                  <option value="archived">Lưu trữ</option>
+                </select>
+              </label>
+              <div class="form-actions span-all">
+                <button type="submit" class="btn btn-auto btn-sm">Lưu</button>
+                <span class="muted small">Đổi ngày bắt đầu = dời cả lịch (ngày của mọi buổi tính từ ngày bắt đầu).</span>
+                <button type="button" id="btn-delete-plan" class="btn btn-danger btn-sm push-right">Xóa lộ trình</button>
+              </div>
+            </form>
+          </details>
+        </section>
+
+        <!-- Hôm nay -->
+        <section class="panel" id="today-panel"></section>
+
+        <!-- Lịch các buổi -->
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Lịch các buổi</h2>
+            <label class="check"><input type="checkbox" id="hide-done" /> Ẩn buổi đã xong</label>
+          </div>
+          <div class="table-wrap">
+            <table class="table days-table">
+              <thead>
+                <tr>
+                  <th>Buổi</th>
+                  <th>Ngày</th>
+                  <th>Listening</th>
+                  <th>Reading</th>
+                  <th>Hoàn thành</th>
+                  <th class="num hide-sm" title="Số từ mới">Từ</th>
+                  <th class="num hide-sm">% L</th>
+                  <th class="num hide-sm">% R</th>
+                  <th class="num hide-sm" title="Thời gian học (phút)">Phút</th>
+                </tr>
+              </thead>
+              <tbody id="days"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
     </div>
   </body>
 </html>
