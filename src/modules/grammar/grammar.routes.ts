@@ -10,6 +10,7 @@ import { createTopicSchema, practiceSchema, updateTopicSchema } from './grammar.
  *   GET    /grammar-topics                 danh sách + tổng kết + lộ trình đang học
  *   POST   /grammar-topics                 { title, rules?, signals?, example?, commonMistake?, suggestedDay? }
  *   PATCH  /grammar-topics/:id             sửa nội dung, mastery, reviewDate, practiced, correct
+ *   GET    /grammar-topics/:id/questions   câu luyện tập kiểu TOEIC (từ chủ điểm mẫu)
  *   POST   /grammar-topics/:id/practice    { questions, correct } – cộng thêm 1 lần luyện
  *   DELETE /grammar-topics/:id
  */
@@ -27,6 +28,10 @@ grammarRouter.post('/grammar-topics', requireAuth, validateBody(createTopicSchem
 
 grammarRouter.patch('/grammar-topics/:id', requireAuth, validateBody(updateTopicSchema), async (req, res) => {
   res.json({ topic: await repo.updateTopic(uid(req), parseId(req.params.id), req.body) });
+});
+
+grammarRouter.get('/grammar-topics/:id/questions', requireAuth, async (req, res) => {
+  res.json(await repo.listQuestions(uid(req), parseId(req.params.id)));
 });
 
 grammarRouter.post('/grammar-topics/:id/practice', requireAuth, validateBody(practiceSchema), async (req, res) => {

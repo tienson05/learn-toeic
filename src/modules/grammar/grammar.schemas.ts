@@ -3,6 +3,8 @@ import { optText } from '../../utils/schema.js';
 
 /** Mức nắm vững (giống cột Excel): Chưa học · Mơ hồ · Tạm ổn · Vững */
 export const MASTERY = ['not_started', 'vague', 'ok', 'solid'] as const;
+/** Nhóm: ngữ pháp (Part 5–6) / đọc hiểu (Part 6–7) */
+export const CATEGORIES = ['grammar', 'reading'] as const;
 
 const content = {
   rules: optText(4000),
@@ -10,6 +12,7 @@ const content = {
   example: optText(2000),
   commonMistake: optText(2000),
   suggestedDay: z.number().int().min(1).max(365, 'Buổi 1–365').nullable().optional(),
+  category: z.enum(CATEGORIES).optional(),
 };
 
 export const createTopicSchema = z.object({

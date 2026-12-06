@@ -4,7 +4,11 @@ import type { CreateTopicInput, PracticeInput, UpdateTopicInput } from './gramma
 
 const COLUMNS = `g.id, g.title, g.rules, g.signals, g.example, g.common_mistake AS "commonMistake",
   g.practiced, g.correct, g.mastery, g.review_date::text AS "reviewDate",
-  g.suggested_day AS "suggestedDay", g.sort_order AS "sortOrder"`;
+  g.suggested_day AS "suggestedDay", g.sort_order AS "sortOrder", g.category, g.template_id AS "templateId",
+  t.lesson, (SELECT count(*)::int FROM template_grammar_questions q WHERE q.topic_id = g.template_id) AS "questionCount"`;
+
+/** Bài học & câu luyện lấy từ chủ điểm mẫu (dùng chung, cập nhật được cho mọi tài khoản). */
+const FROM = `grammar_topics g LEFT JOIN template_grammar_topics t ON t.id = g.template_id`;
 
 const FIELDS: Record<string, string> = {
   title: 'title',
@@ -17,6 +21,7 @@ const FIELDS: Record<string, string> = {
   reviewDate: 'review_date',
   practiced: 'practiced',
   correct: 'correct',
+  category: 'category',
 };
 
 /** Lỗi ràng buộc của Postgres → lỗi dễ hiểu. */
@@ -44,8 +49,8 @@ export async function activePlan(userId: number) {
 export async function listTopics(userId: number) {
   const [{ rows: topics }, { rows: todayRows }, plan] = await Promise.all([
     pool.query(
-      `SELECT ${COLUMNS} FROM grammar_topics g WHERE g.user_id = $1
-        ORDER BY g.suggested_day NULLS LAST, g.sort_order, g.id`,
+      `SELECT ${COLUMNS} FROM ${FROM} WHERE g.user_id = $1
+        ORDER BY g.category, g.suggested_day NULLS LAST, g.sort_order, g.id`,
       [userId],
     ),
     pool.query<{ today: string }>(`SELECT user_today($1)::text AS today`, [userId]),
@@ -55,12 +60,16 @@ export async function listTopics(userId: number) {
   const summary = {
     total: topics.length,
     byMastery: { not_started: 0, vague: 0, ok: 0, solid: 0 } as Record<string, number>,
+    byCategory: { grammar: 0, reading: 0 } as Record<string, number>,
+    questions: 0,
     practiced: 0,
     correct: 0,
     due: 0,
   };
   for (const t of topics) {
     summary.byMastery[t.mastery] = (summary.byMastery[t.mastery] ?? 0) + 1;
+    summary.byCategory[t.category] = (summary.byCategory[t.category] ?? 0) + 1;
+    summary.questions += t.questionCount;
     summary.practiced += t.practiced;
     summary.correct += t.correct;
     if (t.reviewDate && t.reviewDate <= today) summary.due++;
@@ -69,7 +78,7 @@ export async function listTopics(userId: number) {
 }
 
 async function getTopic(userId: number, id: number) {
-  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM grammar_topics g WHERE g.id = $1 AND g.user_id = $2`, [id, userId]);
+  const { rows } = await pool.query(`SELECT ${COLUMNS} FROM ${FROM} WHERE g.id = $1 AND g.user_id = $2`, [id, userId]);
   if (!rows[0]) throw new HttpError(404, 'Không tìm thấy chủ điểm');
   return rows[0];
 }
@@ -131,4 +140,15 @@ export async function addPractice(userId: number, id: number, input: PracticeInp
 export async function deleteTopic(userId: number, id: number) {
   const { rowCount } = await pool.query('DELETE FROM grammar_topics WHERE id = $1 AND user_id = $2', [id, userId]);
   if (!rowCount) throw new HttpError(404, 'Không tìm thấy chủ điểm');
+}
+
+/** Câu luyện tập kiểu TOEIC của chủ điểm (từ chủ điểm mẫu). Chủ điểm tự thêm → danh sách rỗng. */
+export async function listQuestions(userId: number, id: number) {
+  const topic = await getTopic(userId, id);
+  const { rows } = await pool.query(
+    `SELECT id, toeic_part AS part, passage, question, options, answer, explanation
+       FROM template_grammar_questions WHERE topic_id = $1 ORDER BY sort_order, id`,
+    [topic.templateId ?? 0],
+  );
+  return { topic: { id: topic.id, title: topic.title, category: topic.category }, questions: rows };
 }

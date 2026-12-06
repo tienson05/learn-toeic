@@ -25,6 +25,11 @@
           <div id="g-today" class="hint"></div>
           <div class="filters">
             <input id="g-q" type="search" placeholder="Tìm chủ điểm, quy tắc, dấu hiệu…" aria-label="Tìm chủ điểm" />
+            <select id="g-category" aria-label="Nhóm">
+              <option value="">Mọi nhóm</option>
+              <option value="grammar">Ngữ pháp (Part 5–6)</option>
+              <option value="reading">Đọc hiểu (Part 6–7)</option>
+            </select>
             <select id="g-mastery" aria-label="Mức nắm vững">
               <option value="">Mọi mức</option>
               <option value="not_started">Chưa học</option>
@@ -44,7 +49,7 @@
           <div class="grid grid-4">
             <label class="field span-2">Chủ điểm *<input name="title" maxlength="200" required placeholder="vd: Đảo ngữ" /></label>
             <label class="field">Buổi (theo lộ trình)<input type="number" name="suggestedDay" min="1" max="365" /></label>
-            <span></span>
+            <label class="field">Nhóm<select name="category"><option value="grammar">Ngữ pháp</option><option value="reading">Đọc hiểu</option></select></label>
             <label class="field span-2">Quy tắc chính<textarea name="rules" rows="3" maxlength="4000"></textarea></label>
             <label class="field span-2">Dấu hiệu nhận biết (Part 5)<textarea name="signals" rows="3" maxlength="2000"></textarea></label>
             <label class="field span-2">Ví dụ<textarea name="example" rows="2" maxlength="2000"></textarea></label>

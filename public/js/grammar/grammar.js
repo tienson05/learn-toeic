@@ -8,6 +8,8 @@ import { api } from '../api.js';
 import { mountLayout } from '../layout.js';
 import { debounce, el, toast } from '../ui.js';
 import { formatDate, weekday } from '../plan/shared.js';
+import { renderLesson } from './lesson.js';
+import { renderQuiz, startQuiz } from './quiz.js';
 
 const $ = (id) => document.getElementById(id);
 const fill = (node, ...kids) => node.replaceChildren(...kids.filter((k) => k != null && k !== false));
@@ -71,6 +73,9 @@ if (user) {
   // =====================================================================
   let g = null; // { topics, summary, today, plan }
   const openTopics = new Set();
+  const openLessons = new Set(); // chủ điểm đang mở "Bài học chi tiết"
+  const quizzes = new Map(); // id chủ điểm → trạng thái bài luyện đang làm (giữ khi vẽ lại)
+  const CATEGORY = { grammar: '📘 Ngữ pháp – Part 5 & 6', reading: '📗 Đọc hiểu – Part 6 & 7' };
   const topicForm = $('topic-form');
   let editingTopic = null;
 
@@ -102,6 +107,7 @@ if (user) {
       stat(s.byMastery.not_started, 'Chưa học'),
       stat(acc != null ? `${acc}%` : '—', `Đúng khi luyện${s.practiced ? ` (${s.correct}/${s.practiced})` : ''}`),
       stat(s.due, 'Cần ôn lại hôm nay', s.due ? 'stat-danger' : ''),
+      stat(s.questions, 'Câu luyện có sẵn'),
     );
     const today = g.topics.filter(isToday);
     fill(
@@ -116,17 +122,31 @@ if (user) {
   function matches(t) {
     const q = $('g-q').value.trim().toLowerCase();
     const m = $('g-mastery').value;
+    const c = $('g-category').value;
+    if (c && t.category !== c) return false;
     if (m && t.mastery !== m) return false;
     if ($('g-due').checked && !isDue(t)) return false;
-    if (q && ![t.title, t.rules, t.signals, t.example, t.commonMistake].some((x) => x?.toLowerCase().includes(q))) return false;
+    if (q && ![t.title, t.rules, t.signals, t.example, t.commonMistake, t.lesson].some((x) => x?.toLowerCase().includes(q))) return false;
     return true;
   }
 
   function renderTopics() {
     const list = g.topics.filter(matches);
     $('topics-empty').hidden = list.length > 0;
-    $('topics').replaceChildren(...list.map(topicCard));
+    // Nhóm theo Ngữ pháp / Đọc hiểu (danh sách đã sắp theo nhóm từ server)
+    const kids = [];
+    let last = null;
+    for (const t of list) {
+      if (t.category !== last) {
+        last = t.category;
+        const n = list.filter((x) => x.category === last).length;
+        kids.push(el('h3', { class: 'topic-group', text: `${CATEGORY[last] ?? last} · ${n} chủ điểm` }));
+      }
+      kids.push(topicCard(t));
+    }
+    $('topics').replaceChildren(...kids);
   }
+  $('g-category').addEventListener('change', renderTopics);
   $('g-q').addEventListener('input', debounce(renderTopics, 200));
   $('g-mastery').addEventListener('change', renderTopics);
   $('g-due').addEventListener('change', renderTopics);
@@ -134,6 +154,7 @@ if (user) {
   function focusTopic(id) {
     $('g-q').value = '';
     $('g-mastery').value = '';
+    $('g-category').value = '';
     $('g-due').checked = false;
     openTopics.add(id);
     renderTopics();
@@ -204,13 +225,60 @@ if (user) {
       loadGrammar();
     });
 
+    // --- Bài học chi tiết ---
+    let lesson = null;
+    if (t.lesson) {
+      lesson = el('details', { class: 'lesson-box', open: openLessons.has(t.id) }, [
+        el('summary', { text: '📖 Bài học chi tiết' }),
+      ]);
+      // Vẽ nội dung khi mở lần đầu (đỡ nặng khi có ~30 chủ điểm)
+      const draw = () => lesson.childElementCount === 1 && lesson.append(renderLesson(t.lesson));
+      if (lesson.open) draw();
+      lesson.addEventListener('toggle', () => {
+        if (lesson.open) {
+          openLessons.add(t.id);
+          draw();
+        } else openLessons.delete(t.id);
+      });
+    }
+
+    // --- Luyện tập kiểu TOEIC ---
+    const quizBox = el('div', { class: 'quiz-box' });
+    const drawQuiz = () => {
+      const state = quizzes.get(t.id);
+      if (state && state.questions.length) {
+        fill(quizBox, renderQuiz(t, state, {
+          onChange: drawQuiz,
+          onFinish: loadGrammar,
+          onClose: () => (quizzes.delete(t.id), drawQuiz()),
+        }));
+      } else if (t.questionCount > 0) {
+        fill(quizBox, el('button', {
+          type: 'button',
+          class: 'btn btn-auto btn-sm',
+          text: `✍️ Luyện tập (${t.questionCount} câu)`,
+          onclick: async () => {
+            const state = await startQuiz(t.id);
+            if (!state) return;
+            quizzes.set(t.id, state);
+            drawQuiz();
+          },
+        }));
+      } else {
+        fill(quizBox);
+      }
+    };
+    drawQuiz();
+
     const body = el('div', { class: 'topic-body' }, [
       el('div', { class: 'topic-grid' }, [
         block('Quy tắc chính', t.rules),
-        block('Dấu hiệu nhận biết (Part 5)', t.signals),
+        block(t.category === 'reading' ? 'Dấu hiệu / cách làm' : 'Dấu hiệu nhận biết (Part 5)', t.signals),
         block('Ví dụ', t.example),
         block('Lỗi mình hay mắc', t.commonMistake),
       ]),
+      lesson,
+      quizBox,
       el('div', { class: 'topic-actions' }, [
         el('div', { class: 'status-row' }, [el('span', { class: 'small', text: 'Mức nắm vững:' }), ...masteryButtons]),
         el('label', { class: 'small row' }, ['Ôn lại ngày', reviewInput]),
@@ -230,6 +298,7 @@ if (user) {
     editingTopic = t?.id ?? null;
     topicForm.reset();
     for (const k of ['title', 'rules', 'signals', 'example', 'commonMistake', 'suggestedDay']) topicForm[k].value = t?.[k] ?? '';
+    topicForm.category.value = t?.category ?? ($('g-category').value || 'grammar');
     $('topic-form-title').textContent = t ? `Sửa: ${t.title}` : 'Thêm chủ điểm';
     $('topic-delete').hidden = !t;
     topicForm.hidden = false;
@@ -248,6 +317,7 @@ if (user) {
       example: topicForm.example.value.trim(),
       commonMistake: topicForm.commonMistake.value.trim(),
       suggestedDay: numOrNull(topicForm.suggestedDay.value),
+      category: topicForm.category.value,
     };
     if (!body.title) {
       topicForm.title.focus();

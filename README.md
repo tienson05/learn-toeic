@@ -130,7 +130,7 @@ Chi tiết: [docs/exams.md](docs/exams.md).
 
 ## Ngữ pháp & Reading
 
-Trang `/grammar` thay file 04: tab **Chủ điểm ngữ pháp** (quy tắc, dấu hiệu, ví dụ, số câu luyện / đúng, mức nắm vững,
+Trang `/grammar` thay file 04: tab **Chủ điểm ngữ pháp** (29 chủ điểm Part 5–7, mỗi chủ điểm có bài học chi tiết + 5–7 câu luyện kiểu TOEIC chấm ngay, số câu luyện / đúng, mức nắm vững,
 ngày ôn lại) và tab **Tốc độ Reading** (đồng hồ bấm giờ, tự tính giây/câu, % đúng, đạt mục tiêu; thống kê theo Part).
 Chi tiết: [docs/grammar-reading.md](docs/grammar-reading.md).
 
@@ -138,6 +138,7 @@ Chi tiết: [docs/grammar-reading.md](docs/grammar-reading.md).
 |---|---|
 | `GET / POST /api/grammar-topics` | Danh sách + tổng kết / thêm chủ điểm |
 | `PATCH / DELETE /api/grammar-topics/:id` | Sửa nội dung, mức nắm vững, ngày ôn lại / xóa |
+| `GET /api/grammar-topics/:id/questions` | Câu luyện tập kiểu TOEIC của chủ điểm |
 | `POST /api/grammar-topics/:id/practice` | `{ questions, correct }` – cộng 1 lần luyện |
 | `GET / POST /api/speed-logs` | Nhật ký bấm giờ + thống kê theo Part / ghi 1 lần bấm giờ |
 | `PATCH / DELETE /api/speed-logs/:id` | Sửa / xóa |
@@ -153,7 +154,9 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/003_us
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/004_pronunciation.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/005_mistakes.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/006_reading_speed.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/007_grammar_lessons.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_templates.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/002_grammar_lessons.sql
 ```
 
 | File | Nội dung |
@@ -165,6 +168,8 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_
 | `migrations/004_pronunciation.sql` | Nguồn phát âm của từ (Wiktionary / Cambridge), mã bí mật cho bookmarklet |
 | `migrations/005_mistakes.sql` | Sổ lỗi sai: cột Buổi, Ghi chú, bật/tắt làm lại câu sai |
 | `migrations/006_reading_speed.sql` | Tốc độ Reading: cột Buổi, thời gian lưu 2 chữ số thập phân |
+| `migrations/007_grammar_lessons.sql` | Bài học & câu luyện cho chủ điểm ngữ pháp / reading (nhóm, bài học, bảng câu hỏi mẫu) |
+| `seeds/system/002_grammar_lessons.sql` | 29 chủ điểm có bài học chi tiết + 161 câu luyện (tạo từ `seeds/system/grammar/*.mjs` bằng `node scripts/build-grammar-seed.mjs`) |
 | `seeds/system/001_templates.sql` | Dữ liệu mẫu: 42 bẫy L/R, 15 chủ điểm ngữ pháp, 20 paraphrase, lộ trình 45 ngày |
 | `queries/review_queue.sql` | Hàng ôn hôm nay (`$1` = user_id) |
 | `queries/dashboard.sql` | Số liệu trang chủ (`$1` = user_id) |
