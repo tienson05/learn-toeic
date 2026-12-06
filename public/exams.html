@@ -5,14 +5,103 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Điểm thi – Learn TOEIC</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/exams/exams.js"></script>
   </head>
   <body class="app" data-title="Điểm thi">
     <div id="page" hidden>
+      <!-- Tổng quan -->
       <section class="panel">
-        <h2>Điểm thi</h2>
-        <p class="muted">Điểm các đề thi thử và mức tiến bộ qua từng đề.</p>
-        <p class="muted"><em>Chức năng đang được xây dựng.</em></p>
+        <div class="panel-head">
+          <h2>Điểm các đề thi</h2>
+          <button type="button" id="btn-add" class="btn btn-auto btn-sm">＋ Ghi điểm đề</button>
+        </div>
+        <div id="overview" class="stats"></div>
+        <figure class="score-chart" id="chart-box" hidden>
+          <figcaption class="small muted">Tổng điểm các đề full (/990)</figcaption>
+          <div class="chart-wrap" id="chart"></div>
+        </figure>
+        <details class="plan-settings">
+          <summary class="small">Mục tiêu điểm, ngày thi…</summary>
+          <form id="goal-form" class="grid grid-4" autocomplete="off" novalidate>
+            <label class="field">Mục tiêu điểm (/990)<input type="number" name="targetScore" min="10" max="990" step="5" placeholder="vd 750" /></label>
+            <label class="field">Ngày thi<input type="date" name="examDate" /></label>
+            <div class="form-actions span-all"><button type="submit" class="btn btn-auto btn-sm">Lưu</button></div>
+          </form>
+        </details>
+      </section>
+
+      <!-- Các buổi làm đề trong lộ trình -->
+      <section class="panel" id="planned-panel" hidden>
+        <div class="panel-head">
+          <h2>Đề theo lộ trình</h2>
+          <a class="small" id="plan-link" href="/plan">Xem lộ trình →</a>
+        </div>
+        <ul id="planned" class="planned-list"></ul>
+      </section>
+
+      <!-- Ghi / sửa điểm -->
+      <form id="exam-form" class="panel" autocomplete="off" novalidate hidden>
+        <div class="panel-head">
+          <h2 id="form-title">Ghi điểm đề</h2>
+          <button type="button" id="btn-cancel" class="btn btn-ghost btn-sm">Đóng</button>
+        </div>
+        <p class="muted small form-intro">
+          Ghi số câu đúng và điểm quy đổi theo bảng quy đổi trong sách ETS. Tổng, tăng/giảm và còn thiếu so với mục tiêu tự tính.
+        </p>
+        <div class="grid grid-4">
+          <label class="field span-2">Đề *<input name="name" list="name-list" maxlength="200" required placeholder="vd: Đề 1, ETS 2024 Test 3" /></label>
+          <label class="field">Ngày<input type="date" name="examDate" /></label>
+          <label class="field">Loại
+            <select name="isFullTest">
+              <option value="true">Đề full (200 câu)</option>
+              <option value="false">Mini test (nửa đề)</option>
+            </select>
+          </label>
+          <label class="field">L: câu đúng<input type="number" name="lCorrect" min="0" max="100" placeholder="/100" /></label>
+          <label class="field">R: câu đúng<input type="number" name="rCorrect" min="0" max="100" placeholder="/100" /></label>
+          <label class="field">Listening (/495)<input type="number" name="lScore" min="5" max="495" step="5" /></label>
+          <label class="field">Reading (/495)<input type="number" name="rScore" min="5" max="495" step="5" /></label>
+          <label class="field">Part yếu nhất đề này
+            <select name="weakestPart">
+              <option value="">—</option>
+              <option value="1">Part 1</option><option value="2">Part 2</option><option value="3">Part 3</option><option value="4">Part 4</option>
+              <option value="5">Part 5</option><option value="6">Part 6</option><option value="7">Part 7</option>
+            </select>
+          </label>
+          <label class="field span-3">Ghi chú<input name="note" maxlength="2000" placeholder="vd: hết giờ ở Part 7, sai nhiều câu suy luận" /></label>
+        </div>
+        <datalist id="name-list"></datalist>
+        <div class="form-actions">
+          <button class="btn btn-auto" type="submit" id="btn-save">Lưu điểm</button>
+          <span class="muted small" id="total-preview"></span>
+          <button type="button" id="btn-delete" class="btn btn-danger btn-sm push-right" hidden>Xóa đề</button>
+        </div>
+      </form>
+
+      <!-- Bảng điểm -->
+      <section class="panel">
+        <h2>Bảng điểm</h2>
+        <div class="table-wrap">
+          <table class="table exams-table">
+            <thead>
+              <tr>
+                <th>Đề</th>
+                <th>Ngày</th>
+                <th class="num hide-sm" title="Listening: số câu đúng">L đúng</th>
+                <th class="num hide-sm" title="Reading: số câu đúng">R đúng</th>
+                <th class="num hide-sm">L</th>
+                <th class="num hide-sm">R</th>
+                <th class="num">Tổng</th>
+                <th class="num" title="So với đề trước cùng loại">±</th>
+                <th class="num hide-sm" title="Còn thiếu so với mục tiêu">Thiếu</th>
+                <th class="hide-sm">Part yếu</th>
+                <th class="hide-sm">Ghi chú</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty" class="muted small" hidden>Chưa có đề nào. Làm đề chẩn đoán rồi bấm “＋ Ghi điểm đề”.</p>
       </section>
     </div>
   </body>

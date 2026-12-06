@@ -48,8 +48,10 @@ if (user) {
 
 /** Lộ trình hôm nay: buổi mấy, học gì, đã đánh dấu chưa, còn bao nhiêu ngày đến kỳ thi. */
 async function renderPlan() {
-  const { ok, data } = await api('/api/plans/today');
+  const [{ ok, data }, scores] = await Promise.all([api('/api/plans/today'), api('/api/exams')]);
   if (!ok) return;
+  const latest = scores.ok ? scores.data.summary.latest : null;
+  const best = scores.ok ? scores.data.summary.best : null;
   const box = $('home-plan');
   const exam = data.exam?.examDate
     ? el('p', { class: 'muted small', text: `📅 Còn ${data.exam.daysToExam} ngày đến kỳ thi (${formatDate(data.exam.examDate, true)})${data.exam.targetScore ? ` · mục tiêu ${data.exam.targetScore}` : ''}` })
@@ -88,12 +90,20 @@ async function renderPlan() {
     );
   }
   if (exam) kids.push(exam);
+  if (latest) {
+    const delta = latest.delta == null ? '' : ' (' + (latest.delta > 0 ? '+' : '') + latest.delta + ')';
+    kids.push(el('p', { class: 'muted small' }, [
+      `🏁 Đề gần nhất: ${latest.name} – ${latest.total}${delta}${best && best.id !== latest.id ? ` · cao nhất ${best.total}` : ''} · `,
+      el('a', { href: '/exams', text: 'Bảng điểm' }),
+    ]));
+  }
   if (data.unmarked?.length) {
     kids.push(el('p', { class: 'small warn-text', text: `⚠ ${data.unmarked.length} buổi đã qua chưa đánh dấu (buổi ${data.unmarked.slice(0, 5).join(', ')}${data.unmarked.length > 5 ? '…' : ''}).` }));
   }
   if (data.state === 'running' || data.state === 'upcoming') {
     kids.push(el('div', { class: 'row' }, [
       el('a', { class: 'btn btn-auto btn-sm', href: `/plan?id=${data.plan.id}#today`, text: data.day?.status ? 'Xem lộ trình' : '✍️ Ghi nhật ký buổi học' }),
+      data.state === 'running' && sameTest(data.day.readingTask) && el('a', { class: 'btn btn-ghost btn-sm', href: '/exams?new=1', text: '📈 Ghi điểm đề' }),
     ]));
   }
   box.replaceChildren(...kids.filter(Boolean));

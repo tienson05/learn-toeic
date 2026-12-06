@@ -14,6 +14,7 @@ Node.js + TypeScript + PostgreSQL.
 - [docs/vocabulary.md](docs/vocabulary.md) – hồ sơ từ (câu tự đặt, cụm từ, trái nghĩa…), prompt ChatGPT
 - [docs/mistakes.md](docs/mistakes.md) – sổ lỗi sai: ghi câu sai, thẻ "làm lại", thống kê, 3 điểm yếu
 - [docs/plan.md](docs/plan.md) – lộ trình N buổi: nhật ký từng buổi, tổng kết, đếm ngược ngày thi
+- [docs/exams.md](docs/exams.md) – điểm đề thi: tổng, tăng/giảm, còn thiếu so với mục tiêu, biểu đồ
 - [docs/ideas.md](docs/ideas.md) – ý tưởng tính năng nâng cao, có mức ưu tiên
 
 ## Công nghệ
@@ -113,6 +114,18 @@ Trang chủ hiện buổi hôm nay. Chi tiết: [docs/plan.md](docs/plan.md).
 | `GET /api/plans/today` | Buổi hôm nay của lộ trình đang học, buổi chưa đánh dấu, ngày thi |
 | `GET / PATCH / DELETE /api/plans/:id` | Chi tiết kèm các buổi / sửa (tên, ngày bắt đầu, trạng thái) / xóa |
 | `PATCH /api/plan-days/:id` | Ghi nhật ký hoặc sửa nội dung 1 buổi |
+
+## Điểm thi
+
+Trang `/exams` thay sheet "Điểm đề thi": ghi số câu đúng + điểm quy đổi từng đề (full / mini test),
+tổng, tăng/giảm và còn thiếu so với mục tiêu tự tính; biểu đồ tổng điểm; các buổi làm đề trong lộ trình.
+Chi tiết: [docs/exams.md](docs/exams.md).
+
+| API | Mô tả |
+|---|---|
+| `GET /api/exams` | Bảng điểm + tổng kết (chẩn đoán, gần nhất, cao nhất, còn thiếu) + buổi làm đề của lộ trình |
+| `POST /api/exams` | `{ name, examDate?, isFullTest?, lCorrect?, rCorrect?, lScore?, rScore?, weakestPart?, note? }` |
+| `GET / PATCH / DELETE /api/exams/:id` | Xem / sửa / xóa |
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):

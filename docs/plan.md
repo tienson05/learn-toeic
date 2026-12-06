@@ -6,7 +6,7 @@ Trang `/plan`. Thay 3 sheet của Excel:
 |---|---|
 | **Tổng quan** (buổi đã xong, tổng giờ, % đúng, ngày thi) | Ô tổng kết đầu trang + thanh tiến độ |
 | **Lịch 45 buổi** (Ngày, Giai đoạn, Listening, Reading, Hoàn thành, Số từ mới, L/R đúng/tổng, Giờ học, Ghi chú) | Bảng các buổi, chia theo giai đoạn; bấm 1 dòng để ghi nhật ký |
-| **Điểm đề thi** | Trang Điểm thi (chưa làm) |
+| **Điểm đề thi** | Trang [Điểm thi](exams.md) |
 
 ## Bắt đầu
 

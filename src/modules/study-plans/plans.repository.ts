@@ -64,7 +64,7 @@ export async function listTemplates() {
   return rows;
 }
 
-async function examInfo(userId: number) {
+export async function examInfo(userId: number) {
   const { rows } = await pool.query(
     `SELECT user_today($1)::text AS today, exam_date::text AS "examDate", target_score AS "targetScore",
             (exam_date - user_today($1)) AS "daysToExam"

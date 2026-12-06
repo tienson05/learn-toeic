@@ -672,3 +672,32 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 0.8
   .task { flex-direction: column; gap: 2px; }
   .task-label { flex: none; }
 }
+
+/* ===== Điểm thi ===== */
+.stat-delta { font-size: 1rem; font-weight: 600; }
+.delta-up { color: #067647; }
+.delta-down { color: var(--danger); }
+.table tr.selected td { background: #eff8ff; }
+.note-cell { max-width: 260px; color: var(--muted); font-size: 0.9em; }
+.score-chart { margin: 8px 0 0; }
+.score-chart figcaption { margin-bottom: 4px; }
+.chart-wrap { position: relative; }
+.chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-wrap .grid-line { stroke: #eaecf0; stroke-width: 1; }
+.chart-wrap .target-line { stroke: #98a2b3; stroke-width: 1.5; stroke-dasharray: 5 4; }
+.chart-wrap .axis-text { font-size: 11px; fill: var(--muted); }
+.chart-wrap .value-text { font-size: 12px; font-weight: 700; fill: var(--text); }
+.chart-wrap .score-line { fill: none; stroke: #257de0; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart-wrap .score-dot { fill: #257de0; stroke: #fff; stroke-width: 2; }
+.chart-wrap .hit { fill: transparent; cursor: pointer; outline: none; }
+.chart-wrap .hit:focus-visible { stroke: #257de0; stroke-width: 1.5; }
+.chart-tip {
+  position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
+  background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  font-size: 0.85rem; box-shadow: 0 4px 12px rgb(16 24 40 / 10%); white-space: nowrap;
+}
+.planned-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.planned-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; }
+.planned-item.today { background: #fffaeb; border-color: #fedf89; }
+.planned-item.overdue { box-shadow: inset 3px 0 0 #f79009; }
+.exams-table .badge { margin-left: 6px; }
