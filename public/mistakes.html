@@ -5,15 +5,128 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sổ lỗi sai – Learn TOEIC</title>
     <link rel="stylesheet" href="/css/style.css" />
-    <script type="module" src="/js/page.js"></script>
+    <script type="module" src="/js/mistakes/mistakes.js"></script>
   </head>
   <body class="app" data-title="Sổ lỗi sai">
     <div id="page" hidden>
-      <section class="panel">
-        <h2>Sổ lỗi sai</h2>
-        <p class="muted">Ghi mọi câu sai cùng lý do và bài học; thống kê loại lỗi theo Part, 3 điểm yếu nhất.</p>
-        <p class="muted"><em>Chức năng đang được xây dựng.</em></p>
-      </section>
+      <nav class="tabs" role="tablist" aria-label="Sổ lỗi sai">
+        <button type="button" class="tab" role="tab" data-tab="log">📝 Ghi &amp; tra lỗi</button>
+        <button type="button" class="tab" role="tab" data-tab="stats">📊 Thống kê</button>
+        <button type="button" class="tab" role="tab" data-tab="weak">🎯 3 điểm yếu</button>
+      </nav>
+
+      <!-- ===== Ghi & tra lỗi ===== -->
+      <div data-panel="log">
+        <form id="mistake-form" class="panel" autocomplete="off" novalidate>
+          <div class="panel-head">
+            <h2 id="form-title">Ghi câu sai <span class="kbd" title="Phím tắt">N</span></h2>
+            <button type="button" id="btn-cancel" class="btn btn-ghost btn-sm" hidden>Hủy sửa</button>
+          </div>
+          <p class="muted small form-intro">
+            Ghi ngay sau khi chữa đề. Quan trọng nhất là <b>Vì sao sai</b> và <b>Bài học</b>. Câu đúng nhờ đoán cũng nên ghi (loại lỗi "Đoán mò").
+          </p>
+          <div class="grid grid-4">
+            <label class="field">Ngày<input type="date" name="mistakeDate" /></label>
+            <label class="field">Buổi<input type="number" name="sessionNo" min="1" max="365" placeholder="1–45" /></label>
+            <label class="field span-2">Nguồn (đề / sách)<input name="source" list="source-list" maxlength="200" placeholder="vd: ETS 2024 Test 1" /></label>
+            <label class="field">Part *<select name="toeicPart" required><option value="">— chọn —</option></select></label>
+            <label class="field">Câu số<input name="questionNo" maxlength="20" placeholder="vd: 32" /></label>
+            <label class="field">Đã chọn<select name="chosenAnswer"><option value="">—</option></select></label>
+            <label class="field">Đáp án đúng<select name="correctAnswer"><option value="">—</option></select></label>
+            <label class="field span-2">Loại lỗi *<select name="errorType" required><option value="">— chọn —</option></select></label>
+            <label class="field span-2" id="other-type" hidden>Loại lỗi khác<input name="errorTypeOther" maxlength="100" placeholder="Gõ loại lỗi" /></label>
+            <label class="field span-2">Chủ điểm cụ thể<input name="topic" list="topic-list" maxlength="200" placeholder="vd: từ loại, bẫy phát âm, câu NOT true" /></label>
+            <label class="field span-all">Nội dung câu / trích đoạn<textarea name="content" rows="3" maxlength="4000" placeholder="Chép câu hỏi + các đáp án (hoặc đoạn transcript). Có nội dung thì câu này mới thành thẻ “làm lại”."></textarea></label>
+            <label class="field span-2">Vì sao sai? (phân tích)<textarea name="whyWrong" rows="3" maxlength="2000" placeholder="vd: Nghe “coffee” tưởng là “copy” nên chọn B."></textarea></label>
+            <label class="field span-2">Bài học / cách nhận biết lần sau<textarea name="lesson" rows="3" maxlength="2000" placeholder="vd: Đáp án có từ phát âm na ná câu hỏi thường là BẪY."></textarea></label>
+            <label class="field span-all">Ghi chú<input name="note" maxlength="1000" /></label>
+          </div>
+          <datalist id="source-list"></datalist>
+          <datalist id="topic-list"></datalist>
+          <label class="check review-check"><input type="checkbox" name="review" checked /> Làm lại câu này trong trang Ôn tập (từ hôm sau, lặp lại theo lịch ôn)</label>
+          <div class="form-actions">
+            <button class="btn btn-auto" type="submit" id="btn-save">Lưu câu sai</button>
+            <span class="muted small">Ctrl + Enter để lưu · Ngày, buổi, nguồn, Part được giữ cho câu tiếp theo</span>
+            <a class="small push-right" href="/word" target="_blank" rel="noopener">＋ Có từ mới? Thêm vào Từ vựng ↗</a>
+          </div>
+        </form>
+
+        <section class="panel">
+          <div class="filters">
+            <input id="f-q" type="search" placeholder="Tìm trong câu, lý do, bài học, nguồn…" aria-label="Tìm kiếm" />
+            <select id="f-part" aria-label="Part"><option value="">Mọi Part</option></select>
+            <select id="f-skill" aria-label="Kỹ năng">
+              <option value="">L + R</option>
+              <option value="L">Listening</option>
+              <option value="R">Reading</option>
+            </select>
+            <select id="f-type" aria-label="Loại lỗi"><option value="">Mọi loại lỗi</option></select>
+            <select id="f-status" aria-label="Tình trạng"><option value="">Mọi tình trạng</option></select>
+            <select id="f-sort" aria-label="Sắp xếp">
+              <option value="newest">Mới nhất</option>
+              <option value="oldest">Cũ nhất</option>
+            </select>
+          </div>
+          <p id="summary" class="muted summary"></p>
+          <ul id="list" class="mistake-list"></ul>
+          <div id="empty" class="empty" hidden></div>
+          <nav class="pager" id="pager" aria-label="Phân trang" hidden>
+            <button type="button" class="btn btn-ghost btn-sm" id="prev">‹ Trước</button>
+            <span id="page-info" class="muted"></span>
+            <button type="button" class="btn btn-ghost btn-sm" id="next">Sau ›</button>
+          </nav>
+        </section>
+      </div>
+
+      <!-- ===== Thống kê ===== -->
+      <div data-panel="stats" hidden>
+        <section class="panel" id="stats-box"></section>
+      </div>
+
+      <!-- ===== 3 điểm yếu nhất ===== -->
+      <div data-panel="weak" hidden>
+        <form id="weak-form" class="panel" autocomplete="off" novalidate>
+          <div class="panel-head">
+            <h2 id="weak-title">Ghi 3 điểm yếu nhất</h2>
+            <button type="button" id="weak-cancel" class="btn btn-ghost btn-sm" hidden>Hủy sửa</button>
+          </div>
+          <p class="muted small">
+            Sau đề chẩn đoán và ở mỗi mốc, xem tab Thống kê rồi ghi lại 3 điểm yếu nhất. "Đã cải thiện?" là đánh giá điểm yếu của mốc trước.
+          </p>
+          <div class="grid grid-4">
+            <label class="field span-2">Mốc<input name="label" list="milestone-list" maxlength="200" placeholder="vd: Sau đề chẩn đoán" /></label>
+            <label class="field">Ngày<input type="date" name="checkpointDate" /></label>
+            <label class="field">Đã cải thiện?
+              <select name="improved">
+                <option value="">—</option>
+                <option value="yes">Có</option>
+                <option value="partial">Một phần</option>
+                <option value="no">Chưa</option>
+              </select>
+            </label>
+            <label class="field">Điểm yếu 1<input name="w1" maxlength="200" /></label>
+            <label class="field">Điểm yếu 2<input name="w2" maxlength="200" /></label>
+            <label class="field">Điểm yếu 3<input name="w3" maxlength="200" /></label>
+            <div class="field fill-btn"><button type="button" id="btn-fill-weak" class="btn btn-ghost btn-sm" title="Điền 3 loại lỗi nhiều nhất">Lấy từ thống kê</button></div>
+            <label class="field span-all">Kế hoạch khắc phục<textarea name="actionPlan" rows="2" maxlength="2000"></textarea></label>
+          </div>
+          <datalist id="milestone-list"></datalist>
+          <div class="form-actions"><button class="btn btn-auto" type="submit" id="weak-save">Lưu mốc</button></div>
+        </form>
+
+        <section class="panel">
+          <h3>Các mốc đã ghi</h3>
+          <div class="table-wrap">
+            <table class="table weak-table">
+              <thead>
+                <tr><th>Mốc</th><th>3 điểm yếu</th><th class="hide-sm">Kế hoạch</th><th>Cải thiện?</th><th></th></tr>
+              </thead>
+              <tbody id="weak-rows"></tbody>
+            </table>
+          </div>
+          <div id="weak-empty" class="empty" hidden>Chưa có mốc nào – ghi mốc đầu tiên sau đề chẩn đoán nhé.</div>
+        </section>
+      </div>
     </div>
   </body>
 </html>

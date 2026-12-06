@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { optText, queryFlag, requiredText } from '../../utils/schema.js';
 
 export const PARTS_OF_SPEECH = [
   'n', 'v', 'adj', 'adv', 'phrasal_v', 'phrase', 'prep', 'conj', 'pron', 'det', 'idiom', 'other',
@@ -6,18 +7,6 @@ export const PARTS_OF_SPEECH = [
 export const SENTENCE_KINDS = ['own', 'from_test', 'ai_example'] as const;
 export const PHRASE_KINDS = ['collocation', 'phrasal_verb', 'idiom', 'other'] as const;
 export const RELATIONS = ['synonym', 'antonym', 'confusable'] as const;
-
-/**
- * Chuỗi tùy chọn: undefined = không gửi (giữ nguyên khi sửa), '' hoặc null = xóa giá trị.
- */
-const optText = (max: number) =>
-  z
-    .union([z.string().trim().max(max, `Tối đa ${max} ký tự`), z.null()])
-    .optional()
-    .transform((v) => (v === '' ? null : v));
-
-const requiredText = (max: number, message: string) =>
-  z.string({ error: message }).trim().min(1, message).max(max, `Tối đa ${max} ký tự`);
 
 const wordFamilySchema = z
   .object({
@@ -102,10 +91,7 @@ export const listWordsQuery = z.object({
   deckId: z.coerce.number().int().positive().optional(),
   topic: z.string().trim().max(100).optional(),
   part: z.coerce.number().int().min(1).max(7).optional(),
-  incomplete: z
-    .enum(['1', 'true', '0', 'false'])
-    .optional()
-    .transform((v) => v === '1' || v === 'true'),
+  incomplete: queryFlag,
   sort: z.enum(['newest', 'oldest', 'alpha']).default('newest'),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(30),

@@ -33,13 +33,14 @@ export async function syncWordCards(userId: number) {
 
 interface QueueRow {
   id: number;
-  kind: WordCardKind;
+  kind: WordCardKind | 'mistake';
   step: number;
   lapses: number;
   isLeech: boolean;
   isNew: boolean;
   dueDate: string;
-  wordId: number;
+  wordId: number | null;
+  mistakeId: number | null;
 }
 
 interface Settings {
@@ -67,8 +68,9 @@ async function getSettings(userId: number): Promise<Settings> {
 
 /**
  * Thẻ cần ôn hôm nay: thẻ đến hạn (quá hạn lâu nhất trước) rồi thẻ mới.
- * - Thẻ mới tối đa new_cards_per_day / ngày (trừ số thẻ mới đã học hôm nay).
+ * - Thẻ mới tối đa new_cards_per_day / ngày (trừ số thẻ từ mới đã học hôm nay).
  * - Một từ mới chỉ học thẻ "Anh → Việt" trước; các kiểu khác mở từ hôm sau.
+ * - Thẻ câu sai ("làm lại") không tính vào giới hạn từ mới: đến hạn (từ hôm sau ngày sai) là vào hàng ôn.
  * - Tổng không quá max_reviews_per_day.
  */
 async function queueRows(userId: number, kinds: string[]): Promise<QueueRow[]> {
@@ -78,15 +80,15 @@ async function queueRows(userId: number, kinds: string[]): Promise<QueueRow[]> {
      ),
      new_today AS (
        SELECT count(DISTINCT l.card_id) AS n
-         FROM review_logs l, s
-        WHERE l.user_id = $1 AND l.review_date = s.today AND l.due_before IS NULL
+         FROM review_logs l JOIN cards c ON c.id = l.card_id, s
+        WHERE l.user_id = $1 AND l.review_date = s.today AND l.due_before IS NULL AND c.word_id IS NOT NULL
      ),
      due AS (
        SELECT c.id, false AS is_new, 1 AS grp, c.due_date AS sort_date, c.id AS sort_id
          FROM cards c, s
-        WHERE c.user_id = $1 AND c.word_id IS NOT NULL AND NOT c.suspended
-          AND c.last_reviewed_at IS NOT NULL AND c.due_date <= s.today
-          AND c.card_kind = ANY ($2::text[])
+        WHERE c.user_id = $1 AND NOT c.suspended AND c.due_date <= s.today
+          AND ((c.word_id IS NOT NULL AND c.last_reviewed_at IS NOT NULL AND c.card_kind = ANY ($2::text[]))
+               OR c.mistake_id IS NOT NULL)
         ORDER BY c.due_date, c.id
         LIMIT (SELECT max_reviews_per_day FROM s)
      ),
@@ -109,8 +111,9 @@ async function queueRows(userId: number, kinds: string[]): Promise<QueueRow[]> {
        ORDER BY grp, sort_date, sort_id
        LIMIT (SELECT max_reviews_per_day FROM s)
      )
-     SELECT c.id, c.card_kind AS kind, c.step, c.lapses, c.is_leech AS "isLeech", p.is_new AS "isNew",
-            c.due_date::text AS "dueDate", c.word_id AS "wordId"
+     SELECT c.id, CASE WHEN c.mistake_id IS NOT NULL THEN 'mistake' ELSE c.card_kind END AS kind,
+            c.step, c.lapses, c.is_leech AS "isLeech", p.is_new AS "isNew",
+            c.due_date::text AS "dueDate", c.word_id AS "wordId", c.mistake_id AS "mistakeId"
        FROM picked p JOIN cards c ON c.id = p.id
       ORDER BY p.grp, p.sort_date, p.sort_id`,
     [userId, kinds],
@@ -164,6 +167,21 @@ interface WordContent {
   [key: string]: unknown;
 }
 
+/** Nội dung câu sai cho thẻ "làm lại". */
+async function loadMistakes(userId: number, ids: number[]) {
+  const map = new Map<number, Record<string, unknown>>();
+  if (!ids.length) return map;
+  const { rows } = await pool.query(
+    `SELECT id, mistake_date::text AS "mistakeDate", source, toeic_part AS "toeicPart", question_no AS "questionNo",
+            chosen_answer AS "chosenAnswer", correct_answer AS "correctAnswer", error_type AS "errorType",
+            topic, content, why_wrong AS "whyWrong", lesson, note
+       FROM mistakes WHERE user_id = $1 AND id = ANY ($2::bigint[])`,
+    [userId, ids],
+  );
+  for (const m of rows) map.set(m.id, m);
+  return map;
+}
+
 /** Chọn câu tự đặt che được từ – đổi câu theo ngày để không học thuộc vị trí. */
 function pickCloze(word: WordContent, today: string): (Cloze & { vi: string | null }) | null {
   const options = word.sentences
@@ -181,18 +199,14 @@ export async function getTodayQueue(userId: number) {
   const settings = await getSettings(userId);
   const kinds = settings.enabledCardKinds.filter((k) => (WORD_CARD_KINDS as readonly string[]).includes(k));
   const rows = await queueRows(userId, kinds);
-  const words = await loadWords(userId, [...new Set(rows.map((r) => r.wordId))]);
+  const [words, mistakes] = await Promise.all([
+    loadWords(userId, [...new Set(rows.flatMap((r) => (r.wordId ? [r.wordId] : [])))]),
+    loadMistakes(userId, rows.flatMap((r) => (r.mistakeId ? [r.mistakeId] : []))),
+  ]);
 
   const cards = [];
   for (const row of rows) {
-    const word = words.get(row.wordId);
-    if (!word) continue;
-    let cloze = null;
-    if (row.kind === 'cloze') {
-      cloze = pickCloze(word, settings.today);
-      if (!cloze) continue; // câu tự đặt không chứa từ (vd dạng bất quy tắc) → bỏ qua
-    }
-    cards.push({
+    const base = {
       id: row.id,
       kind: row.kind,
       isNew: row.isNew,
@@ -201,14 +215,27 @@ export async function getTodayQueue(userId: number) {
       isLeech: row.isLeech,
       dueDate: row.dueDate,
       previews: previewIntervals(row.step, settings.srsIntervals),
-      word,
-      cloze,
-    });
+    };
+    if (row.mistakeId) {
+      const mistake = mistakes.get(row.mistakeId);
+      if (mistake) cards.push({ ...base, mistake });
+      continue;
+    }
+    const word = row.wordId ? words.get(row.wordId) : undefined;
+    if (!word) continue;
+    let cloze = null;
+    if (row.kind === 'cloze') {
+      cloze = pickCloze(word, settings.today);
+      if (!cloze) continue; // câu tự đặt không chứa từ (vd dạng bất quy tắc) → bỏ qua
+    }
+    cards.push({ ...base, word, cloze });
   }
 
   const { rows: stats } = await pool.query(
-    `SELECT count(*)::int AS "reviewedToday", count(DISTINCT card_id) FILTER (WHERE due_before IS NULL)::int AS "learnedNewToday"
-       FROM review_logs WHERE user_id = $1 AND review_date = user_today($1)`,
+    `SELECT count(*)::int AS "reviewedToday",
+            count(DISTINCT l.card_id) FILTER (WHERE l.due_before IS NULL AND c.word_id IS NOT NULL)::int AS "learnedNewToday"
+       FROM review_logs l LEFT JOIN cards c ON c.id = l.card_id
+      WHERE l.user_id = $1 AND l.review_date = user_today($1)`,
     [userId],
   );
 

@@ -75,7 +75,8 @@ Mỗi từ có thể có nhiều thẻ (mỗi kiểu một thẻ, lịch ôn ri�
 Thẻ gõ chữ tự chấm: gõ đúng → gợi ý "Nhớ", đúng nhưng đã xem gợi ý → "Khó", sai → "Quên" (người dùng vẫn đổi được).
 
 **Đã làm:** 3 kiểu đầu — `recognize` (Anh → Việt, mặc định bật), `cloze` (điền vào câu, mặc định bật),
-`type_meaning` (Việt → Anh, mặc định tắt). Các kiểu còn lại để sau.
+`type_meaning` (Việt → Anh, mặc định tắt), và thẻ **Câu sai** ("làm lại" câu trong Sổ lỗi sai: chọn A–D,
+không tính vào giới hạn từ mới – xem [mistakes.md](mistakes.md)). Các kiểu còn lại để sau.
 
 Thẻ "Điền vào câu" (`src/modules/reviews/cloze.ts`):
 - Lấy 1 câu tự đặt có chứa từ (đổi câu theo ngày nếu có nhiều câu), che từ bằng `_____`.

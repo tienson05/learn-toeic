@@ -12,6 +12,7 @@ Node.js + TypeScript + PostgreSQL.
 - [docs/features.md](docs/features.md) – chức năng, nguyên tắc tách riêng từng tài khoản, phác thảo bảng dữ liệu, lộ trình phát triển
 - [docs/spaced-repetition.md](docs/spaced-repetition.md) – thuật toán ôn tập ngắt quãng, các kiểu thẻ
 - [docs/vocabulary.md](docs/vocabulary.md) – hồ sơ từ (câu tự đặt, cụm từ, trái nghĩa…), prompt ChatGPT
+- [docs/mistakes.md](docs/mistakes.md) – sổ lỗi sai: ghi câu sai, thẻ "làm lại", thống kê, 3 điểm yếu
 - [docs/ideas.md](docs/ideas.md) – ý tưởng tính năng nâng cao, có mức ưu tiên
 
 ## Công nghệ
@@ -84,6 +85,19 @@ cài đặt khoảng lặp ở `/settings`. Cách tính lịch: [docs/spaced-rep
 | `PATCH /api/cards/:id` | `{ suspended: true\|false }` tạm dừng / bật lại · `{ reset: true }` học lại từ đầu |
 | `GET / PATCH /api/settings` | Khoảng lặp, số thẻ mới/ngày, tối đa thẻ ôn/ngày, ngưỡng "cứng đầu", kiểu thẻ, giọng, múi giờ, tự phát âm |
 
+## Sổ lỗi sai
+
+Trang `/mistakes` gồm 3 tab: **Ghi & tra lỗi** (form + danh sách có lọc, phím `N` / `/`), **Thống kê**, **3 điểm yếu**.
+Câu sai có nội dung thành thẻ "làm lại" trong trang Ôn tập. Chi tiết: [docs/mistakes.md](docs/mistakes.md).
+
+| API | Mô tả |
+|---|---|
+| `GET /api/mistakes` | `?q=&part=&skill=L|R&errorType=&status=pending|relearn|learning|mastered|off&sort=newest|oldest&page=&limit=` |
+| `POST /api/mistakes` | Ghi câu sai `{ toeicPart, errorType, mistakeDate?, sessionNo?, source?, questionNo?, chosenAnswer?, correctAnswer?, topic?, content?, whyWrong?, lesson?, note?, review? }` |
+| `GET / PATCH / DELETE /api/mistakes/:id` | Chi tiết (kèm tình trạng + thẻ làm lại) / sửa / xóa |
+| `GET /api/mistakes/stats` | Loại lỗi × Part (xếp hạng, điểm yếu), L/R, tình trạng, giai đoạn, chủ điểm sai nhiều |
+| `GET /api/mistakes/options` | Gợi ý cho form: loại lỗi, nguồn, chủ điểm, câu ghi gần nhất |
+| `GET / POST /api/weak-points` · `PATCH / DELETE /api/weak-points/:id` | 3 điểm yếu nhất theo mốc |
 ## Tạo database (PostgreSQL 15+)
 
 Chạy lần lượt (thay `postgres` bằng user của bạn):
@@ -94,6 +108,7 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/001_in
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/002_views_functions.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/003_username_auth.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/004_pronunciation.sql
+psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/migrations/005_mistakes.sql
 psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_templates.sql
 ```
 
@@ -104,6 +119,7 @@ psql -U postgres -d learn_toeic -v ON_ERROR_STOP=1 -f database/seeds/system/001_
 | `migrations/002_views_functions.sql` | Trigger khởi tạo không gian riêng khi tạo tài khoản, hàm bắt đầu lộ trình từ mẫu, các VIEW thống kê |
 | `migrations/003_username_auth.sql` | Đăng nhập bằng tên tài khoản (duy nhất) thay cho email |
 | `migrations/004_pronunciation.sql` | Nguồn phát âm của từ (Wiktionary / Cambridge), mã bí mật cho bookmarklet |
+| `migrations/005_mistakes.sql` | Sổ lỗi sai: cột Buổi, Ghi chú, bật/tắt làm lại câu sai |
 | `seeds/system/001_templates.sql` | Dữ liệu mẫu: 42 bẫy L/R, 15 chủ điểm ngữ pháp, 20 paraphrase, lộ trình 45 ngày |
 | `queries/review_queue.sql` | Hàng ôn hôm nay (`$1` = user_id) |
 | `queries/dashboard.sql` | Số liệu trang chủ (`$1` = user_id) |

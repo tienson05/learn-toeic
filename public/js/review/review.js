@@ -1,6 +1,7 @@
 /**
  * Trang Ôn tập: lật thẻ theo hàng ôn hôm nay, chấm Quên / Khó / Nhớ / Dễ.
- * Kiểu thẻ: recognize (Anh → Việt), cloze (điền từ vào câu tự đặt), type_meaning (Việt → Anh).
+ * Kiểu thẻ: recognize (Anh → Việt), cloze (điền từ vào câu tự đặt), type_meaning (Việt → Anh),
+ * mistake (làm lại câu sai trong Sổ lỗi sai: chọn A–D rồi xem vì sao sai + bài học).
  */
 import { api } from '../api.js';
 import { mountLayout } from '../layout.js';
@@ -16,7 +17,8 @@ const RATING_UI = [
   { rating: 'good', label: 'Nhớ', key: '3', cls: 'rate-good' },
   { rating: 'easy', label: 'Dễ', key: '4', cls: 'rate-easy' },
 ];
-const KIND_LABEL = { recognize: 'Anh → Việt', cloze: 'Điền vào câu', type_meaning: 'Việt → Anh' };
+const KIND_LABEL = { recognize: 'Anh → Việt', cloze: 'Điền vào câu', type_meaning: 'Việt → Anh', mistake: 'Làm lại câu sai' };
+const CHOICES = ['A', 'B', 'C', 'D'];
 
 /** 0 → "Hôm nay", 7 → "1 tuần", 30 → "1 tháng"… */
 export function formatInterval(days) {
@@ -26,6 +28,9 @@ export function formatInterval(days) {
   if (days >= 7 && days % 7 === 0) return `${days / 7} tuần`;
   return `${days} ngày`;
 }
+
+/** "2026-12-05" → "05/12/2026" */
+const formatDate = (iso) => (iso ? iso.split('-').reverse().join('/') : '');
 
 const normalize = (s) =>
   s
@@ -77,7 +82,61 @@ function start(data) {
   }
 
   function play() {
-    if (current) pronounce(current.word, accent);
+    if (current?.word) pronounce(current.word, accent);
+  }
+
+  // ---------- Thẻ câu sai ----------
+  function mistakeInfo(m) {
+    return [m.source, m.questionNo && `Câu ${m.questionNo}`, formatDate(m.mistakeDate)].filter(Boolean).join(' · ');
+  }
+
+  function choose(letter) {
+    const m = current.mistake;
+    typed = { value: letter, correct: letter === m.correctAnswer, hinted: false };
+    renderBack();
+  }
+
+  function renderMistakeFront() {
+    const m = current.mistake;
+    const hasChoices = Boolean(m.correctAnswer);
+    card.replaceChildren(
+      el('div', { class: 'card-meta' }, [
+        el('span', { class: 'badge', text: KIND_LABEL.mistake }),
+        el('span', { class: 'badge badge-own', text: `Part ${m.toeicPart}` }),
+        current.isLeech && el('span', { class: 'badge badge-warn', text: 'Sai nhiều lần' }),
+      ]),
+      el('div', { class: 'card-front mistake-front' }, [
+        el('p', { class: 'muted small', text: mistakeInfo(m) }),
+        el('div', { class: 'mistake-content', text: m.content ?? '' }),
+        hasChoices
+          ? el('p', { class: 'muted small', text: 'Chọn đáp án đúng (phím A–D):' })
+          : el('p', { class: 'muted small', text: 'Tự làm lại câu này, nhớ ra đáp án và bài học rồi mới lật thẻ.' }),
+        hasChoices &&
+          el('div', { class: 'choices' }, CHOICES.map((c) => el('button', { type: 'button', class: 'choice-btn', text: c, onclick: () => choose(c) }))),
+      ]),
+      el('div', { class: 'card-actions' }, [
+        hasChoices
+          ? el('button', { type: 'button', class: 'link-btn', text: 'Không nhớ – xem đáp án', onclick: () => { typed = { value: '', correct: false, hinted: false }; renderBack(); } })
+          : el('button', { type: 'button', class: 'btn btn-auto', text: 'Hiện đáp án', onclick: renderBack }),
+      ]),
+    );
+  }
+
+  function mistakeBack() {
+    const m = current.mistake;
+    return el('div', { class: 'card-back mistake-back' }, [
+      el('p', { class: 'muted small', text: mistakeInfo(m) }),
+      el('div', { class: 'mistake-content', text: m.content ?? '' }),
+      (m.correctAnswer || m.chosenAnswer) &&
+        el('p', { class: 'mistake-answers' }, [
+          m.correctAnswer && el('span', { class: 'card-answer', text: `Đáp án đúng: ${m.correctAnswer}` }),
+          m.chosenAnswer && m.chosenAnswer !== m.correctAnswer && el('span', { class: 'muted' }, [' · lần đầu chọn ', el('s', { text: m.chosenAnswer })]),
+        ]),
+      el('p', { class: 'small' }, [el('b', { text: 'Loại lỗi: ' }), m.errorType, m.topic ? ` – ${m.topic}` : '']),
+      m.whyWrong && el('p', { class: 'small' }, [el('b', { text: 'Vì sao sai: ' }), m.whyWrong]),
+      m.lesson && el('p', { class: 'small mnemonic', text: `💡 ${m.lesson}` }),
+      m.note && el('p', { class: 'small muted', text: m.note }),
+    ]);
   }
 
   // ---------- Mặt trước ----------
@@ -85,6 +144,7 @@ function start(data) {
     phase = 'front';
     typed = null;
     shownAt = performance.now();
+    if (current.kind === 'mistake') return renderMistakeFront();
     const w = current.word;
     const meta = el('div', { class: 'card-meta' }, [
       el('span', { class: 'badge', text: KIND_LABEL[current.kind] }),
@@ -176,16 +236,47 @@ function start(data) {
   }
 
   // ---------- Mặt sau ----------
+  function rateButtons(suggested) {
+    return el(
+      'div',
+      { class: 'rate-buttons' },
+      RATING_UI.map((r) =>
+        el('button', {
+          type: 'button',
+          class: `rate-btn ${r.cls}${suggested === r.rating ? ' suggested' : ''}`,
+          onclick: () => grade(r.rating),
+        }, [el('span', { class: 'rate-label', text: r.label }), el('span', { class: 'rate-interval', text: formatInterval(current.previews[r.rating]) }), el('span', { class: 'rate-key', text: r.key })]),
+      ),
+    );
+  }
+
   function renderBack() {
     phase = 'back';
-    const w = current.word;
     const suggested = typed ? (typed.correct ? (typed.hinted ? 'hard' : 'good') : 'again') : null;
+    const verb = current.kind === 'mistake' ? 'chọn' : 'gõ';
 
     const result =
       typed &&
       el('div', { class: `typed-result ${typed.correct ? 'ok' : 'wrong'}` }, [
-        typed.correct ? '✓ Đúng rồi!' : typed.value ? ['✗ Bạn gõ: ', el('s', { text: typed.value })] : '✗ Chưa nhớ',
+        typed.correct ? '✓ Đúng rồi!' : typed.value ? [`✗ Bạn ${verb}: `, el('s', { text: typed.value })] : '✗ Chưa nhớ',
       ].flat());
+
+    if (current.kind === 'mistake') {
+      card.replaceChildren(
+        el('div', { class: 'card-meta' }, [
+          el('span', { class: 'badge', text: KIND_LABEL.mistake }),
+          el('span', { class: 'badge badge-own', text: `Part ${current.mistake.toeicPart}` }),
+          el('a', { href: `/mistakes?id=${current.mistake.id}`, target: '_blank', rel: 'noopener', class: 'small', text: 'Sửa ↗' }),
+        ]),
+        ...(result ? [result] : []),
+        mistakeBack(),
+        rateButtons(suggested),
+      );
+      card.querySelector('.rate-btn.suggested, .rate-good')?.focus();
+      return;
+    }
+
+    const w = current.word;
 
     const sentenceBlock =
       current.kind === 'cloze'
@@ -228,17 +319,7 @@ function start(data) {
         familyLine(w.wordFamily),
         w.mnemonic && el('p', { class: 'small mnemonic', text: `💡 ${w.mnemonic}` }),
       ]),
-      el(
-        'div',
-        { class: 'rate-buttons' },
-        RATING_UI.map((r) =>
-          el('button', {
-            type: 'button',
-            class: `rate-btn ${r.cls}${suggested === r.rating ? ' suggested' : ''}`,
-            onclick: () => grade(r.rating),
-          }, [el('span', { class: 'rate-label', text: r.label }), el('span', { class: 'rate-interval', text: formatInterval(current.previews[r.rating]) }), el('span', { class: 'rate-key', text: r.key })]),
-        ),
-      ),
+      rateButtons(suggested),
     );
     // Thẻ gõ chữ: phát âm sau khi lật (phát trước sẽ lộ đáp án)
     if (autoPlay && current.kind !== 'recognize') play();
@@ -272,7 +353,13 @@ function start(data) {
     reviewedBefore++;
     queue.shift();
     if (body.card.becameLeech) {
-      toast(`"${current.word.term}" là từ cứng đầu – thử thêm mẹo nhớ hoặc câu mới`, 'info', 5000);
+      toast(
+        current.word
+          ? `"${current.word.term}" là từ cứng đầu – thử thêm mẹo nhớ hoặc câu mới`
+          : 'Câu này sai nhiều lần – xem lại "Bài học" trong Sổ lỗi sai nhé',
+        'info',
+        5000,
+      );
     }
     if (rating === 'again') {
       // Quên → quay lại cuối phiên hôm nay
@@ -316,9 +403,12 @@ function start(data) {
   document.addEventListener('keydown', (e) => {
     if (!current || e.ctrlKey || e.metaKey || e.altKey) return;
     if (isTyping(e.target)) return; // đang gõ đáp án: Enter do ô nhập xử lý
-    if (phase === 'front' && (e.key === ' ' || e.key === 'Enter') && current.kind === 'recognize') {
+    if (phase === 'front' && (e.key === ' ' || e.key === 'Enter') && (current.kind === 'recognize' || current.kind === 'mistake')) {
       e.preventDefault();
       renderBack();
+    } else if (phase === 'front' && current.kind === 'mistake' && current.mistake.correctAnswer && CHOICES.includes(e.key.toUpperCase())) {
+      e.preventDefault();
+      choose(e.key.toUpperCase());
     } else if (phase === 'back') {
       const r = RATING_UI.find((x) => x.key === e.key);
       if (r) {

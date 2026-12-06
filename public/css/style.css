@@ -525,3 +525,91 @@ code { background: #eef2f7; padding: 1px 5px; border-radius: 4px; font-size: 0.8
 .settings-grid { margin-top: 12px; }
 .kinds { grid-template-columns: 1fr; gap: 6px; }
 .auto-play { align-self: end; padding-bottom: 10px; }
+
+/* ---------- Sổ lỗi sai ---------- */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.tab {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.tab:hover { background: #eef2f7; }
+.tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.span-all { grid-column: 1 / -1; }
+.form-intro { margin: -4px 0 14px; }
+.review-check { margin-top: 14px; white-space: normal; }
+.push-right { margin-left: auto; }
+.fill-btn { justify-content: flex-end; }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+.badge-muted { background: #f2f4f7; color: var(--muted); }
+
+.mistake-list { list-style: none; margin: 0; padding: 0; }
+.mistake-item { padding: 14px 0; border-bottom: 1px solid #f0f2f5; }
+.mistake-item:target { background: #fffdf5; }
+.mistake-item p { margin: 6px 0 0; }
+.mistake-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.mistake-head .badge { margin-left: 0; }
+.mistake-content {
+  white-space: pre-wrap;
+  background: #f8fafc;
+  border-left: 3px solid #b2ccff;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-top: 8px;
+  font-size: 0.95rem;
+}
+.answer-pair { font-size: 0.9rem; }
+.answer-pair s { color: var(--danger); }
+.answer-pair b { color: #067647; }
+.topic { color: #475467; }
+
+.matrix th.num, .matrix td.num { text-align: center; width: 52px; }
+.matrix td.zero { color: #d0d5dd; }
+.matrix td:first-child { min-width: 170px; }
+.matrix td.clickable { cursor: pointer; }
+.matrix td.clickable:hover { background: #eef2f7; }
+.matrix td.total { font-weight: 700; }
+.matrix tr.weak td { background: var(--danger-bg); }
+.matrix tr.weak td.rank { color: var(--danger); font-weight: 700; }
+.matrix tfoot td { font-weight: 700; border-top: 2px solid var(--border); }
+.stats-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+.stats-cols .num { text-align: right; width: 60px; }
+.stat-danger .stat-value { color: var(--danger); }
+.stat-ok .stat-value { color: #067647; }
+.weak-line { background: var(--danger-bg); border-radius: 8px; padding: 10px 12px; }
+.top-topics { margin: 0; padding-left: 20px; }
+.top-topics li { padding: 3px 0; }
+.weak-items { margin: 0; padding-left: 18px; }
+.pre { white-space: pre-wrap; }
+.nowrap { white-space: nowrap; }
+
+/* Thẻ "làm lại câu sai" trong trang Ôn tập */
+.mistake-front, .mistake-back { text-align: left; align-items: stretch; }
+.choices { display: flex; justify-content: center; gap: 10px; margin: 10px 0 4px; }
+.choice-btn {
+  width: 56px;
+  height: 48px;
+  font: inherit;
+  font-size: 1.2rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+}
+.choice-btn:hover, .choice-btn:focus { border-color: var(--primary); background: #eff8ff; outline: none; }
+.mistake-answers { margin: 10px 0 4px; }
+.mistake-answers .card-answer { display: inline; }
+
+@media (max-width: 700px) {
+  .grid-4 { grid-template-columns: 1fr 1fr; }
+  .stats-cols { grid-template-columns: 1fr; }
+  .push-right { margin-left: 0; }
+  .form-actions { flex-wrap: wrap; }
+}
